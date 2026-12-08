@@ -1,0 +1,54 @@
+# ClimaBR — Backend no Render (Blueprint)
+#
+# Como usar:
+#   1. Crie um repositório GitHub com o conteúdo desta pasta `backend/`
+#      (este arquivo render.yaml deve ficar na RAIZ do repositório).
+#      Se o repositório contiver o projeto inteiro (pasta climabr/),
+#      copie este arquivo para a raiz do repositório e adicione
+#      `rootDir: backend` no serviço abaixo.
+#   2. No Render: New > Blueprint > selecione o repositório.
+#   3. Preencha as variáveis marcadas com `sync: false` no painel do Render
+#      (nunca coloque valores reais neste arquivo).
+#   4. Copie a URL pública do serviço (https://climabr-backend.onrender.com)
+#      e cole em CONFIG.API_BASE_URL no PWA, sem barra no final.
+#
+# A porta é definida automaticamente pelo Render (variável PORT) — por isso
+# ela NÃO aparece em envVars abaixo. O health check usa /api/health.
+
+services:
+  - type: web
+    name: climabr-backend
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_MAPS_API_KEY
+        sync: false
+      - key: DB_PATH
+        value: ./climabr.db
+      - key: BAIRROS_CACHE_DIAS
+        value: "30"
+
+    # Disco persistente para o SQLite — DESATIVADO no plano gratuito.
+    #
+    # O Render só permite disco persistente em instâncias PAGAS (a partir de
+    # ~US$ 7/mês). No plano free, o sistema de arquivos é EFÊMERO: a cada
+    # deploy, restart ou migração do serviço, o climabr.db é recriado do zero
+    # e os reportes/votos/usuários salvos são perdidos (o cache de bairros é
+    # reconstruído sozinho na próxima consulta, mas os reportes não voltam).
+    #
+    # Para ativar o disco quando migrar para um plano pago:
+    #   1. Troque `plan: free` acima por `plan: starter` (ou superior).
+    #   2. Descomente o bloco abaixo.
+    #   3. Troque o valor de DB_PATH acima para /var/data/climabr.db.
+    #
+    # disk:
+    #   name: climabr-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
