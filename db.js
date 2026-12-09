@@ -109,6 +109,12 @@ async function exec(sql) {
 // Expressão SQL para "agora", usada em upserts (updated_at).
 const nowExpr = isPostgres ? 'now()' : "datetime('now')";
 
+// Expressão SQL para o vencimento de um reporte: agora + 6 horas
+// (validade fixa decidida em 09/12 — ver server.js, REPORT_TTL_HOURS).
+const expiresExpr = isPostgres
+  ? "now() + interval '6 hours'"
+  : "datetime('now', '+6 hours')";
+
 // Converte um timestamp vindo do banco para milissegundos (epoch).
 // Aceita Date (pg TIMESTAMPTZ), ISO com 'Z' e o formato texto do SQLite
 // ('YYYY-MM-DD HH:MM:SS', sempre UTC por causa de datetime('now')).
@@ -128,9 +134,29 @@ function tsMs(value) {
 //   reports: bairro_custom = 1 quando o bairro foi digitado ("Outro") ou
 //     não está na lista oficial do OpenStreetMap — não-verificado, sem
 //     inventar que é oficial.
+//   reports.notified = 1 quando o push de confirmação daquele reporte já
+//     foi enviado (limiar atingido) — evita reenvio a cada voto novo.
+//   reports.status ('ativo' | 'expirado' | 'substituido') + expires_at +
+//     substituido_por — validade de 6h (09/12): passado o prazo o reporte
+//     some da listagem pública mas NUNCA é apagado; 'substituido' é quando
+//     um reporte novo confirmado do mesmo bairro e de outro tipo o
+//     substitui (substituido_por = id do reporte novo).
 //   votes: 1 voto por usuário por reporte (UNIQUE report_id, user_key).
 //   report_flags: denúncias (1 por usuário por reporte).
 //   bairros_cache: cache de bairros (30 dias) por uf+cidade.
+//   push_subscriptions: inscrições Web Push (1 por endpoint — o endpoint
+//     é único por navegador/aparelho). uf/cidade/bairro definem quem recebe
+//     o alerta; lang (pt/en/es) localiza o texto do push. user_key liga a
+//     inscrição a quem se inscreveu (google:<sub> ou local:<id>).
+//   bairro_sugestoes: sugestões de bairro novo via "Outro" + alfinete
+//     (status pendente/aprovado/rejeitado; lat/lng null quando o usuário
+//     não colocou o alfinete). Só a sugestão APROVADA vira bairro oficial.
+//   bairros_aprovados: bairros aprovados na conferência humana; entram na
+//     lista de GET /api/bairros junto com os do OpenStreetMap e contam
+//     para a regra do Centro único (menos de 3 bairros mapeados -> só
+//     "Centro").
+//   bairros_limite_cache: polígono (GeoJSON) do limite de um bairro, com
+//     cache de 30 dias; só guarda limites encontrados (404 não é cacheado).
 // ---------------------------------------------------------------------------
 const SCHEMA_SQLITE = `
   CREATE TABLE IF NOT EXISTS users (
@@ -157,6 +183,10 @@ const SCHEMA_SQLITE = `
     lat REAL,
     lng REAL,
     validated INTEGER NOT NULL DEFAULT 0,
+    notified INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'ativo' CHECK (status IN ('ativo', 'expirado', 'substituido')),
+    expires_at TEXT NOT NULL DEFAULT (datetime('now', '+6 hours')),
+    substituido_por INTEGER,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
 
@@ -188,6 +218,66 @@ const SCHEMA_SQLITE = `
     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE (uf, cidade)
   );
+
+  CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_key TEXT,
+    uf TEXT,
+    cidade TEXT,
+    bairro TEXT,
+    lang TEXT NOT NULL DEFAULT 'pt',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Sugestões de bairro novo (09/12, alfinete "Outro"): o usuário sugere
+  -- um bairro que não está na lista, com alfinete opcional (lat/lng).
+  -- status: 'pendente' (aguarda conferência humana), 'aprovado' ou
+  -- 'rejeitado'. Só o bairro APROVADO entra na lista da cidade (tabela
+  -- bairros_aprovados); a sugestão pendente NUNCA aparece na lista.
+  CREATE TABLE IF NOT EXISTS bairro_sugestoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uf TEXT NOT NULL,
+    cidade TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    lat REAL,
+    lng REAL,
+    user_key TEXT,
+    status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aprovado', 'rejeitado')),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  -- Bairros aprovados por conferência humana: consultados junto com a
+  -- lista do OpenStreetMap em GET /api/bairros. UNIQUE por uf+cidade+nome
+  -- (a comparação sem acento de caixa é feita no código, antes de inserir).
+  CREATE TABLE IF NOT EXISTS bairros_aprovados (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uf TEXT NOT NULL,
+    cidade TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    sugestao_id INTEGER REFERENCES bairro_sugestoes(id),
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (uf, cidade, nome)
+  );
+
+  -- Cache do limite (polígono) de um bairro, buscado no OpenStreetMap
+  -- (Nominatim e/ou Overpass) por GET /api/bairros/limite. Só guarda
+  -- polígonos ENCONTRADOS (GeoJSON); a ausência de limite (404) não é
+  -- cacheada, porque o OSM pode ganhar o limite depois.
+  CREATE TABLE IF NOT EXISTS bairros_limite_cache (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uf TEXT NOT NULL,
+    cidade TEXT NOT NULL,
+    bairro TEXT NOT NULL,
+    geojson TEXT NOT NULL,
+    fonte TEXT NOT NULL DEFAULT 'OpenStreetMap',
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (uf, cidade, bairro)
+  );
 `;
 
 const SCHEMA_POSTGRES = `
@@ -215,6 +305,10 @@ const SCHEMA_POSTGRES = `
     lat DOUBLE PRECISION,
     lng DOUBLE PRECISION,
     validated INTEGER NOT NULL DEFAULT 0,
+    notified INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'ativo' CHECK (status IN ('ativo', 'expirado', 'substituido')),
+    expires_at TIMESTAMPTZ NOT NULL DEFAULT now() + interval '6 hours',
+    substituido_por INTEGER,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   );
 
@@ -246,6 +340,54 @@ const SCHEMA_POSTGRES = `
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (uf, cidade)
   );
+
+  CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_key TEXT,
+    uf TEXT,
+    cidade TEXT,
+    bairro TEXT,
+    lang TEXT NOT NULL DEFAULT 'pt',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+
+  CREATE TABLE IF NOT EXISTS bairro_sugestoes (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    uf TEXT NOT NULL,
+    cidade TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    lat DOUBLE PRECISION,
+    lng DOUBLE PRECISION,
+    user_key TEXT,
+    status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aprovado', 'rejeitado')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  );
+
+  CREATE TABLE IF NOT EXISTS bairros_aprovados (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    uf TEXT NOT NULL,
+    cidade TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    sugestao_id INTEGER REFERENCES bairro_sugestoes(id),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (uf, cidade, nome)
+  );
+
+  CREATE TABLE IF NOT EXISTS bairros_limite_cache (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    uf TEXT NOT NULL,
+    cidade TEXT NOT NULL,
+    bairro TEXT NOT NULL,
+    geojson TEXT NOT NULL,
+    fonte TEXT NOT NULL DEFAULT 'OpenStreetMap',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (uf, cidade, bairro)
+  );
 `;
 
 async function init() {
@@ -261,6 +403,25 @@ async function init() {
     if (!repCols.includes('bairro_custom')) {
       sqliteDb.exec('ALTER TABLE reports ADD COLUMN bairro_custom INTEGER NOT NULL DEFAULT 0');
     }
+    if (!repCols.includes('notified')) {
+      sqliteDb.exec('ALTER TABLE reports ADD COLUMN notified INTEGER NOT NULL DEFAULT 0');
+    }
+    // Validade de 6h (09/12): status/expiração/substituição. Bancos antigos
+    // não têm as colunas — adiciona com default simples e preenche o
+    // vencimento a partir da CRIAÇÃO do reporte (created_at + 6h), para
+    // reportes antigos expirarem pela idade real, não pela data da migração.
+    if (!repCols.includes('status')) {
+      sqliteDb.exec("ALTER TABLE reports ADD COLUMN status TEXT NOT NULL DEFAULT 'ativo'");
+    }
+    if (!repCols.includes('expires_at')) {
+      sqliteDb.exec('ALTER TABLE reports ADD COLUMN expires_at TEXT');
+    }
+    if (!repCols.includes('substituido_por')) {
+      sqliteDb.exec('ALTER TABLE reports ADD COLUMN substituido_por INTEGER');
+    }
+    sqliteDb.exec(
+      "UPDATE reports SET expires_at = datetime(created_at, '+6 hours') WHERE expires_at IS NULL"
+    );
   } else {
     // Mesmo para o Postgres: garante as colunas novas se o banco já existia.
     await pgPool.query(
@@ -268,6 +429,21 @@ async function init() {
     );
     await pgPool.query(
       'ALTER TABLE reports ADD COLUMN IF NOT EXISTS bairro_custom INTEGER NOT NULL DEFAULT 0'
+    );
+    await pgPool.query(
+      'ALTER TABLE reports ADD COLUMN IF NOT EXISTS notified INTEGER NOT NULL DEFAULT 0'
+    );
+    await pgPool.query(
+      "ALTER TABLE reports ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ativo'"
+    );
+    await pgPool.query(
+      'ALTER TABLE reports ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ'
+    );
+    await pgPool.query(
+      'ALTER TABLE reports ADD COLUMN IF NOT EXISTS substituido_por INTEGER'
+    );
+    await pgPool.query(
+      "UPDATE reports SET expires_at = created_at + interval '6 hours' WHERE expires_at IS NULL"
     );
   }
 }
@@ -281,6 +457,7 @@ module.exports = {
   isPostgres,
   dbPath: isPostgres ? null : process.env.DB_PATH || './climabr.db',
   nowExpr,
+  expiresExpr,
   tsMs,
   query,
   get,

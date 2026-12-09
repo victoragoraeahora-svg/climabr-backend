@@ -49,6 +49,15 @@ services:
         sync: false
       - key: GOOGLE_MAPS_API_KEY
         sync: false
+      # Push (Web Push / VAPID): preencha no painel do Render (sync: false
+      # = o valor NÃO fica neste arquivo). A privada NUNCA vai para o
+      # GitHub — gere o par localmente e cole aqui só no painel.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:suporte@climabr.app
       - key: DB_PATH
         value: ./climabr.db
       - key: BAIRROS_CACHE_DIAS

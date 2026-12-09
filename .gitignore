@@ -2,3 +2,6 @@ node_modules/
 .env
 *.db
 *.db-journal
+
+# Chaves VAPID (Web Push) — segredo local, nunca vai para o Git
+.vapid-keys.txt
