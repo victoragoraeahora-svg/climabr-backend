@@ -16,6 +16,7 @@
  *   GET  /api/bairros/sugestoes
  *   POST /api/bairros/sugestoes/:id/aprovar
  *   POST /api/bairros/sugestoes/:id/rejeitar
+ *   POST /api/bairros/curados   (inclui um bairro curado avulso)
  *   GET  /api/bairros/limite?uf=XX&cidade=...&bairro=...
  *   GET  /api/push/vapid-public-key
  *   POST /api/push/subscribe
@@ -93,6 +94,7 @@ const cors = require('cors');
 const { OAuth2Client } = require('google-auth-library');
 const webpush = require('web-push');
 const db = require('./db');
+const { BAIRROS_CURADOS, getBairrosCurados, contarCidadesCuradas } = require('./bairros_curados');
 
 const PORT = process.env.PORT || 3000;
 const GOOGLE_OAUTH_CLIENT_ID = process.env.GOOGLE_OAUTH_CLIENT_ID || '';
@@ -1366,17 +1368,22 @@ function cleanBairroNames(elements) {
   const names = [];
   for (const el of elements || []) {
     const name = (el.tags?.name || '').trim();
-    if (name) names.push(name);
+    if (!name) continue;
+    // Lixo do OSM: nós com nome genérico ("Area do Bairro Chico de
+    // Paula") não são bairros — descartados antes da deduplicação.
+    const lower = name.toLowerCase();
+    if (lower.startsWith('area do bairro') || lower.startsWith('área do bairro')) continue;
+    names.push(name);
   }
   return dedupeBairros(names);
 }
 
-async function overpassQuery(query) {
+async function overpassQuery(query, timeoutMs = 60000) {
   const res = await fetch(OVERPASS_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': USER_AGENT },
     body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`Overpass respondeu HTTP ${res.status}`);
   const data = await res.json();
@@ -1393,9 +1400,10 @@ async function fetchBairrosFromOverpass(cidade, uf) {
     const areaId = 3600000000 + Number(place.osm_id);
     try {
       const elements = await overpassQuery(
-        `[out:json][timeout:60]; area(${areaId})->.a; ` +
+        `[out:json][timeout:120]; area(${areaId})->.a; ` +
           `(node[${placeFilter}](area.a); way[${placeFilter}](area.a); ` +
-          `relation[${placeFilter}](area.a);); out tags;`
+          `relation[${placeFilter}](area.a);); out tags;`,
+        120000
       );
       const names = cleanBairroNames(elements);
       if (names.length > 0) return names;
@@ -1404,14 +1412,45 @@ async function fetchBairrosFromOverpass(cidade, uf) {
     }
   }
 
+  // 1b) O Nominatim nem sempre devolve o limite administrativo (relation):
+  // para cidades pequenas ele pode devolver só um nó. Nesse caso, procura
+  // a relação de limite (boundary=administrative, admin_level 7 ou 8) pelo
+  // nome dentro da caixa do Nominatim e usa a área dela — sem isso, cairia
+  // direto no fallback de bbox, que mistura bairros de municípios vizinhos.
+  if (place.boundingbox) {
+    try {
+      const [south, north, west, east] = place.boundingbox.map(Number);
+      const rels = await overpassQuery(
+        `[out:json][timeout:120]; ` +
+          `(relation["boundary"="administrative"]["admin_level"~"^(7|8)$"]["name"~"^${cidade.replace(/"/g, '')}$",i](${south},${west},${north},${east});); out ids;`,
+        120000
+      );
+      const rel = (rels || []).find((r) => r.type === 'relation' && Number(r.id) > 0);
+      if (rel) {
+        const areaId = 3600000000 + Number(rel.id);
+        const elements = await overpassQuery(
+          `[out:json][timeout:120]; area(${areaId})->.a; ` +
+            `(node[${placeFilter}](area.a); way[${placeFilter}](area.a); ` +
+            `relation[${placeFilter}](area.a);); out tags;`,
+          120000
+        );
+        const names = cleanBairroNames(elements);
+        if (names.length > 0) return names;
+      }
+    } catch (err) {
+      console.warn('[overpass] busca da relação de limite falhou, tentando bbox:', err.message);
+    }
+  }
+
   // 2) Fallback: caixa delimitadora (bounding box) da cidade.
   if (place.boundingbox) {
     const [south, north, west, east] = place.boundingbox.map(Number);
     const elements = await overpassQuery(
-      `[out:json][timeout:60]; ` +
+      `[out:json][timeout:120]; ` +
         `(node[${placeFilter}](${south},${west},${north},${east}); ` +
         `way[${placeFilter}](${south},${west},${north},${east}); ` +
-        `relation[${placeFilter}](${south},${west},${north},${east});); out tags;`
+        `relation[${placeFilter}](${south},${west},${north},${east});); out tags;`,
+      120000
     );
     return cleanBairroNames(elements);
   }
@@ -1480,11 +1519,54 @@ function aplicarRegraCentroUnico(bairros) {
   return { bairros, centroUnico: false, totalMapeado };
 }
 
-// Junta OSM + aprovados, deduplica e aplica a regra do Centro único.
+// Junta OSM + aprovados (inclui a lista curada, semeada em
+// bairros_aprovados na inicialização) + curados, deduplica e aplica a
+// regra do Centro único. Retorna também quantos nomes da lista final
+// vieram da lista curada da cidade (campo `curados`, 0 quando a cidade
+// não tem lista curada).
 async function montarListaBairros(uf, cidade, bairrosOsm) {
   const aprovados = await getApprovedBairros(uf, cidade);
-  const merged = dedupeBairros([...(bairrosOsm || []), ...aprovados]);
-  return aplicarRegraCentroUnico(merged);
+  // Filtro de lixo do OSM aqui também (não só em cleanBairroNames), para
+  // valer inclusive no cache antigo: nomes como "Area do Bairro Chico
+  // de Paula" não são bairros.
+  const limpos = [...(bairrosOsm || []), ...aprovados].filter((n) => {
+    const l = String(n || '').trim().toLowerCase();
+    return l && !l.startsWith('area do bairro') && !l.startsWith('área do bairro');
+  });
+  const merged = dedupeBairros(limpos);
+  const lista = aplicarRegraCentroUnico(merged);
+  const chavesFinais = new Set((lista.bairros || []).map((n) => bairroBaseKey(n)));
+  const curados = getBairrosCurados(uf, cidade).filter((n) =>
+    chavesFinais.has(bairroBaseKey(n))
+  ).length;
+  return { ...lista, curados };
+}
+
+// Semeia as listas curadas (backend/bairros_curados.js) na tabela
+// bairros_aprovados na inicialização do servidor. Idempotente
+// (ON CONFLICT DO NOTHING): reiniciar o backend não duplica nada, e
+// bairros curados removidos do arquivo NÃO são apagados da tabela —
+// remoção é decisão de curadoria, feita por SQL ou pelo endpoint de
+// rejeição futuro. Roda antes do app escutar (ver db.init().then).
+async function seedBairrosCurados() {
+  let total = 0;
+  for (const uf of Object.keys(BAIRROS_CURADOS)) {
+    for (const cidade of Object.keys(BAIRROS_CURADOS[uf])) {
+      const nomes = getBairrosCurados(uf, cidade);
+      for (const nome of nomes) {
+        await db.run(
+          `INSERT INTO bairros_aprovados (uf, cidade, nome, sugestao_id)
+           VALUES (?, ?, ?, NULL)
+           ON CONFLICT(uf, cidade, nome) DO NOTHING`,
+          [uf, cidade, nome]
+        );
+        total += 1;
+      }
+    }
+  }
+  console.log(
+    `Bairros curados: ${total} nomes semeados de ${contarCidadesCuradas()} cidade(s) com lista curada.`
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -1694,6 +1776,7 @@ app.get('/', (req, res) => {
     'POST /api/bairros/sugestao',
     'GET /api/bairros/sugestoes',
     'POST /api/bairros/sugestoes/:id/aprovar',
+    'POST /api/bairros/curados',
     'GET /api/bairros/limite',
     'GET /api/push/vapid-public-key',
     'POST /api/push/subscribe',
@@ -2103,6 +2186,7 @@ app.get('/api/bairros', async (req, res) => {
       bairros: lista.bairros,
       centroUnico: lista.centroUnico,
       totalMapeado: lista.totalMapeado,
+      curados: lista.curados,
       cache: true,
       atualizadoEm: cached.updatedAt,
     });
@@ -2119,6 +2203,7 @@ app.get('/api/bairros', async (req, res) => {
       bairros: lista.bairros,
       centroUnico: lista.centroUnico,
       totalMapeado: lista.totalMapeado,
+      curados: lista.curados,
       cache: false,
       atualizadoEm: new Date().toISOString(),
     });
@@ -2133,9 +2218,29 @@ app.get('/api/bairros', async (req, res) => {
         bairros: lista.bairros,
         centroUnico: lista.centroUnico,
         totalMapeado: lista.totalMapeado,
+        curados: lista.curados,
         cache: true,
         atualizadoEm: cached.updatedAt,
         aviso: 'Fonte externa indisponível; retornando cache.',
+      });
+    }
+    // Sem cache e com o Overpass fora: ainda assim devolve a lista curada
+    // (e os aprovados) da cidade, se houver — é melhor mostrar os bairros
+    // curados com aviso do que uma lista vazia. Cidades sem lista curada
+    // e sem aprovados continuam com o erro 502 abaixo.
+    const listaCurada = await montarListaBairros(ufNorm, cidadeNorm, []);
+    if (listaCurada.bairros && listaCurada.bairros.length > 0) {
+      return res.json({
+        cidade: cidadeNorm,
+        uf: ufNorm,
+        fonte: 'Lista curada (OpenStreetMap indisponível)',
+        bairros: listaCurada.bairros,
+        centroUnico: listaCurada.centroUnico,
+        totalMapeado: listaCurada.totalMapeado,
+        curados: listaCurada.curados,
+        cache: false,
+        atualizadoEm: new Date().toISOString(),
+        aviso: 'OpenStreetMap indisponível no momento; mostrando só os bairros curados/aprovados.',
       });
     }
     return res.status(502).json({
@@ -2292,6 +2397,37 @@ app.post('/api/bairros/sugestoes/:id/rejeitar', async (req, res) => {
   );
   const row = await db.get('SELECT * FROM bairro_sugestoes WHERE id = ?', [id]);
   res.json({ sugestao: serializeSugestao(row), bairroNaLista: false });
+});
+
+// Incluir um bairro curado avulso (09/12) — mecanismo escalável da lista
+// curada: insere o nome em bairros_aprovados (mesma tabela da lista
+// curada do arquivo e das sugestões aprovadas), sem precisar reiniciar o
+// backend nem editar código. Idempotente: incluir de novo devolve 200 com
+// jaExistia: true. Body: { uf, cidade, nome }.
+// ATENÇÃO: sem autenticação de admin ainda (igual a aprovar/rejeitar):
+// usar só via curl pelo curador até existir login de admin.
+app.post('/api/bairros/curados', async (req, res) => {
+  const uf = String(req.body?.uf || '').toUpperCase().slice(0, 2);
+  const cidade = String(req.body?.cidade || '').trim();
+  const nome = String(req.body?.nome || '').trim();
+  if (!uf || !cidade || !nome || nome.length < 3) {
+    return res.status(400).json({ error: 'Informe uf, cidade e nome (mín. 3 caracteres).' });
+  }
+  const antes = await db.get(
+    'SELECT nome FROM bairros_aprovados WHERE LOWER(uf) = LOWER(?) AND LOWER(cidade) = LOWER(?) AND LOWER(nome) = LOWER(?)',
+    [uf, cidade, nome]
+  );
+  if (!antes) {
+    // UNIQUE(uf, cidade, nome) é sensível a caixa: o teste acima é
+    // case-insensitive para não criar variante só por caixa diferente.
+    await db.run(
+      `INSERT INTO bairros_aprovados (uf, cidade, nome, sugestao_id)
+       VALUES (?, ?, ?, NULL)
+       ON CONFLICT(uf, cidade, nome) DO NOTHING`,
+      [uf, cidade, nome]
+    );
+  }
+  res.status(antes ? 200 : 201).json({ uf, cidade, nome, bairroNaLista: true, jaExistia: Boolean(antes) });
 });
 
 // ---------------------------------------------------------------------------
@@ -2548,7 +2684,14 @@ app.use((err, req, res, _next) => {
 });
 
 // Inicializa o banco (cria tabelas / migra colunas novas) antes de escutar.
-db.init().then(() => {
+db.init().then(async () => {
+  // Semeia as listas curadas de bairros (bairros_curados.js) na tabela
+  // bairros_aprovados — idempotente, sem duplicar (ver seedBairrosCurados).
+  try {
+    await seedBairrosCurados();
+  } catch (err) {
+    console.warn('[bairros curados] falha ao semear (listas do OSM seguem normais):', err.message);
+  }
   // O Render injeta a porta em process.env.PORT e exige escuta em 0.0.0.0
   // (não só localhost) para o health check e o tráfego externo alcançarem o app.
   app.listen(PORT, '0.0.0.0', () => {
