@@ -9,6 +9,8 @@
  *   POST /api/reports
  *   POST /api/reports/:id/vote
  *   POST /api/reports/:id/flag
+ *   GET  /api/rankings/bairros?uf=XX&cidade=...&limit=N
+ *   GET  /api/rankings/colaboradores?uf=XX&cidade=...&limit=N
  *   GET  /api/bairros?uf=XX&cidade=...
  *   POST /api/bairros/sugestao
  *   GET  /api/bairros/sugestoes
@@ -17,6 +19,23 @@
  *   GET  /api/bairros/limite?uf=XX&cidade=...&bairro=...
  *   GET  /api/push/vapid-public-key
  *   POST /api/push/subscribe
+ *   POST /api/alerts/forecast-check   (checa a previsão e dispara o alerta
+ *                                       de temporal forte — ver seção
+ *                                       "Alerta de temporal forte previsto")
+ *   GET  /api/alerts/forecast         (últimos alertas de previsão emitidos)
+ *
+ * Alerta de temporal forte previsto (09/12): quando a PREVISÃO do
+ * Open-Meteo (próximas 12h) indica temporal, granizo, chuva forte ou vento
+ * forte chegando numa cidade com inscritos push, o backend dispara um push
+ * para essa cidade ANTES do evento — sem esperar ninguém reportar. Critério
+ * exato em FORECAST_ALERT_* (abaixo): código WMO 95/96/99 com chance >= 50%,
+ * ou >= 10 mm/h de chuva com chance >= 70%, ou rajada >= 75 km/h (vento
+ * sustentado >= 60 km/h). Chuva leve / chance baixa NÃO dispara. Deduplicação
+ * na tabela forecast_alerts (UNIQUE uf+cidade+event_kind+event_time, mais
+ * guarda de ±3h): o mesmo evento/cidade só dispara uma vez. A checagem NÃO
+ * roda sozinha: é acionada por POST /api/alerts/forecast-check (manual, ou
+ * por um agendador externo que chame essa rota — ver README; nenhum cron
+ * externo foi criado por este backend).
  *
  * Push (dez/2026): quando um reporte cruza o limiar de confirmação
  * (>= 3 votos Confirmo E >= 70% de confirmação), o backend envia uma
@@ -46,6 +65,23 @@
  *     é o único caminho com identidade verificada.
  *   - GPS: a coordenada é conferida no servidor por reverse geocode
  *     (Nominatim). Divergência clara de cidade/UF recusa o reporte (422).
+ *
+ * Foto no reporte (09/12 — ver PHOTO_* e validateReportPhoto):
+ *   - OPCIONAL: POST /api/reports aceita `foto` como data-URL
+ *     (data:image/jpeg|png|webp;base64,...), no máximo 2 MB decodificados.
+ *     Sem foto o reporte funciona exatamente como antes (foto = NULL).
+ *   - A foto é guardada NA COLUNA reports.foto do banco (texto, data-URL)
+ *     e devolvida em GET /api/reports no campo `foto` (null quando não há).
+ *     Não há CDN nem armazenamento de arquivos: cada foto cresce o banco
+ *     em ~2,7 MB no pior caso (base64 infla ~33% sobre os 2 MB).
+ *   - Limite do corpo JSON: 5 MB (express.json) — acima disso, 413
+ *     { code: 'payload_too_large' }. Foto acima de 2 MB (dentro de um
+ *     corpo válido): 413 { code: 'photo_too_large' }; tipo inválido ou
+ *     data-URL malformada: 400 { code: 'photo_invalid_type' |
+ *     'photo_invalid' }. Nenhum desses erros cria o reporte.
+ *   - O PWA comprime a foto no cliente antes de enviar (largura máxima
+ *     1280 px, JPEG 0.8), então o limite do servidor quase nunca é atingido
+ *     pelo app — ele protege o backend de clientes que enviem direto.
  *
  * Configuração via .env (veja .env.example). Nenhum segredo fica no código.
  */
@@ -113,6 +149,81 @@ const VOTE_COOLDOWN_SECONDS = 30 * 60;
 // oculto da listagem pública (continua no banco; pode ser revisado depois).
 const HIDE_FAKE_MIN = 5;
 const HIDE_PCT_MAX = 30;
+
+// ---------------------------------------------------------------------------
+// Foto no reporte (09/12) — OPCIONAL, guardada como data-URL na coluna
+// reports.foto (ver db.js). Limites:
+//   - Tipos aceitos: JPEG, PNG e WebP (o PWA normaliza tudo para JPEG na
+//     compressão do cliente; o servidor aceita os três para clientes que
+//     enviem direto).
+//   - Tamanho máximo: 2 MB DECODIFICADOS (após o base64). Base64 infla
+//     ~33%: 2 MB viram ~2,7 MB de texto no corpo JSON — por isso o limite
+//     do express.json é 5 MB (ver acima).
+//   - Rejeição: foto acima do limite -> 413 { code: 'photo_too_large' };
+//     tipo não permitido ou data-URL malformada -> 400
+//     { code: 'photo_invalid_type' | 'photo_invalid' }. Em todos os casos
+//     o reporte NÃO é criado (a validação acontece antes de qualquer
+//     escrita no banco).
+// ---------------------------------------------------------------------------
+const PHOTO_MAX_BYTES = 2 * 1024 * 1024; // 2 MB decodificados
+const PHOTO_ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+// Teto do tamanho da string data-URL: 2 MB em base64 (~2,7 MB de texto) +
+// o cabeçalho 'data:image/...;base64,'. Checagem barata ANTES de decodificar.
+const PHOTO_MAX_DATA_URL_LENGTH = Math.ceil((PHOTO_MAX_BYTES * 4) / 3) + 64;
+
+// Valida a foto opcional de um reporte. Retorna null quando não há foto
+// (ausente, null ou string vazia — reporte sem foto é válido) ou quando a
+// foto é válida; senão retorna { status, error, code } para a rota responder
+// sem criar o reporte.
+function validateReportPhoto(foto) {
+  if (foto === undefined || foto === null || foto === '') return null;
+  if (typeof foto !== 'string') {
+    return { status: 400, code: 'photo_invalid', error: 'foto deve ser uma data-URL (data:image/...;base64,...).' };
+  }
+  const match = foto.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=\r\n]+)$/);
+  if (!match) {
+    return { status: 400, code: 'photo_invalid', error: 'foto inválida: use uma data-URL de imagem (data:image/jpeg|png|webp;base64,...).' };
+  }
+  const mime = match[1].toLowerCase();
+  if (!PHOTO_ALLOWED_MIME_TYPES.includes(mime)) {
+    return {
+      status: 400,
+      code: 'photo_invalid_type',
+      error: `Tipo de imagem não permitido (${mime}). Envie JPEG, PNG ou WebP.`,
+    };
+  }
+  const b64 = match[2].replace(/\s/g, '');
+  if (foto.length > PHOTO_MAX_DATA_URL_LENGTH) {
+    return {
+      status: 413,
+      code: 'photo_too_large',
+      error: 'Foto muito grande (limite de 2 MB). Comprima a imagem e tente novamente.',
+    };
+  }
+  let bytes;
+  try {
+    bytes = Buffer.from(b64, 'base64');
+  } catch (err) {
+    return { status: 400, code: 'photo_invalid', error: 'foto inválida: o conteúdo base64 não pôde ser decodificado.' };
+  }
+  // Buffer.from ignora caracteres inválidos: confere se o tamanho decodificado
+  // bate com o esperado do base64 (evita aceitar lixo silenciosamente).
+  const expected = Math.floor((b64.length * 3) / 4) - (b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0);
+  if (bytes.length !== expected) {
+    return { status: 400, code: 'photo_invalid', error: 'foto inválida: o conteúdo base64 está malformado.' };
+  }
+  if (bytes.length > PHOTO_MAX_BYTES) {
+    return {
+      status: 413,
+      code: 'photo_too_large',
+      error: 'Foto muito grande (limite de 2 MB). Comprima a imagem e tente novamente.',
+    };
+  }
+  if (bytes.length === 0) {
+    return { status: 400, code: 'photo_invalid', error: 'foto inválida: imagem vazia.' };
+  }
+  return null;
+}
 
 // ---------------------------------------------------------------------------
 // Validade dos reportes — 6 HORAS (09/12, decisão do Victor; prazo FIXO
@@ -212,6 +323,50 @@ function buildPushPayload(lang, report, votos) {
  *   - Inscrições com erro 410/404 (expiradas/removidas no navegador) são
  *     apagadas do banco; outros erros só geram log e mantêm a inscrição.
  */
+// ---------------------------------------------------------------------------
+// Envio de push compartilhado (confirmação de reporte E alerta de previsão)
+// ---------------------------------------------------------------------------
+// Inscrições da cidade (mesmo bairro primeiro na ordem, como no push de
+// confirmação — mais relevante para quem está lá — mas toda a cidade recebe).
+async function subsForCity(uf, cidade, bairro) {
+  return db.query(
+    `SELECT * FROM push_subscriptions
+      WHERE LOWER(uf) = LOWER(?) AND LOWER(cidade) = LOWER(?)
+      ORDER BY CASE WHEN LOWER(bairro) = LOWER(?) THEN 0 ELSE 1 END, id ASC`,
+    [uf, cidade, bairro || '']
+  );
+}
+
+// Envia um payload (objeto, já no idioma de cada inscrição — buildPayload
+// recebe a inscrição e devolve o objeto) para cada inscrição da lista.
+// Inscrições com erro 410/404 (expiradas/removidas no navegador) são
+// apagadas do banco; outros erros só geram log e mantêm a inscrição.
+// Retorna { sent, removed, total }.
+async function sendPushToSubs(subs, buildPayload) {
+  let sent = 0;
+  let removed = 0;
+  for (const sub of subs) {
+    const payload = JSON.stringify(buildPayload(sub));
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        payload
+      );
+      sent++;
+    } catch (err) {
+      if (err && (err.statusCode === 410 || err.statusCode === 404)) {
+        // Inscrição expirada ou removida no navegador: apaga para não
+        // tentar de novo a cada alerta.
+        await db.run('DELETE FROM push_subscriptions WHERE id = ?', [sub.id]);
+        removed++;
+      } else {
+        console.warn('[push] falha ao enviar para inscrição', sub.id + ':', err && err.message);
+      }
+    }
+  }
+  return { sent, removed, total: subs.length };
+}
+
 async function maybeSendConfirmationPush(reportId, votosPre) {
   if (!pushConfigured) return { sent: false, reason: 'vapid_not_configured' };
   const report = await db.get('SELECT * FROM reports WHERE id = ?', [reportId]);
@@ -230,39 +385,343 @@ async function maybeSendConfirmationPush(reportId, votosPre) {
   );
   if (!marked.changes) return { sent: false, reason: 'already_notified' };
 
-  const subs = await db.query(
-    `SELECT * FROM push_subscriptions
-      WHERE LOWER(uf) = LOWER(?) AND LOWER(cidade) = LOWER(?)
-      ORDER BY CASE WHEN LOWER(bairro) = LOWER(?) THEN 0 ELSE 1 END, id ASC`,
-    [report.uf, report.cidade, report.bairro]
+  const subs = await subsForCity(report.uf, report.cidade, report.bairro);
+  const { sent, removed } = await sendPushToSubs(subs, (sub) =>
+    buildPushPayload(sub.lang || 'pt', report, votos)
   );
-  let sent = 0;
-  let removed = 0;
-  for (const sub of subs) {
-    const payload = JSON.stringify(
-      buildPushPayload(sub.lang || 'pt', report, votos)
-    );
-    try {
-      await webpush.sendNotification(
-        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
-        payload
-      );
-      sent++;
-    } catch (err) {
-      if (err && (err.statusCode === 410 || err.statusCode === 404)) {
-        // Inscrição expirada ou removida no navegador: apaga para não
-        // tentar de novo a cada alerta.
-        await db.run('DELETE FROM push_subscriptions WHERE id = ?', [sub.id]);
-        removed++;
-      } else {
-        console.warn('[push] falha ao enviar para inscrição', sub.id + ':', err && err.message);
-      }
-    }
-  }
   console.log(
     `[push] reporte ${reportId} (${report.tipo} em ${report.bairro}, ${report.cidade} — ${votos.confirmo} confirmo, ${votos.pctConfirmado}%): ${sent} enviado(s), ${removed} inscrição(ões) removida(s), ${subs.length} na cidade.`
   );
   return { sent: true, sentCount: sent, removedCount: removed, total: subs.length, votos };
+}
+
+
+// ---------------------------------------------------------------------------
+// Alerta de temporal forte previsto — previsão Open-Meteo (09/12)
+// ---------------------------------------------------------------------------
+// Ideia: avisar ANTES do evento, não depois que alguém reportou. A cada
+// checagem (POST /api/alerts/forecast-check), o backend busca a previsão
+// horária do Open-Meteo para cada cidade com inscritos push e dispara um
+// push quando a previsão das PRÓXIMAS 12 HORAS indica evento severo.
+//
+// CRITÉRIO EXATO DE SEVERIDADE (limiares escolhidos para só alertar evento
+// forte — chuva leve ou chance baixa NÃO dispara):
+//   Janela: as próximas 12 horas a partir da hora atual da previsão
+//     (FORECAST_ALERT_WINDOW_HOURS). A primeira hora severa da janela é o
+//     "evento" (event_time, hora local da cidade, 'YYYY-MM-DDTHH:MM').
+//   Dispara se QUALQUER hora da janela cumprir QUALQUER regra:
+//     (a) TEMPORAL / GRANIZO — weather_code WMO 95 (tempestade), 96 ou 99
+//         (tempestade com granizo) E precipitation_probability >= 50%
+//         (ou probabilidade ausente na resposta — o código 95/96/99 por si
+//         só já é sinal forte). kind: 'Granizo' para 96/99, 'Temporal'
+//         para 95.
+//     (b) CHUVA FORTE — precipitation >= 10 mm na hora E
+//         precipitation_probability >= 70%. kind: 'Chuva' (texto "Chuva
+//         forte"). Chuva de 2 mm/h, mesmo com chance alta, NÃO dispara.
+//     (c) VENTO FORTE — wind_gusts_10m >= 75 km/h OU wind_speed_10m
+//         >= 60 km/h. kind: 'Ventania'.
+//   Prioridade do kind quando a mesma hora cumpre mais de uma regra:
+//     Granizo > Temporal > Chuva forte > Ventania (o evento mais perigoso
+//     dá o nome ao alerta).
+//   NÃO dispara: weather_code de chuva leve/moderada (51/53/55, 61/63, 80/81
+//     sem cumprir (b)), chuva com chance < 70% (regra b) ou < 50% (regra a),
+//     vento com rajada < 75 km/h, e qualquer hora fora da janela de 12h
+//     (um temporal daqui a 2 dias não dispara hoje — dispara quando entrar
+//     na janela).
+//
+// DEDUPLICAÇÃO: tabela forecast_alerts, UNIQUE (uf, cidade, event_kind,
+// event_time). Antes de enviar, o backend verifica se já existe um alerta
+// do mesmo kind na mesma cidade com event_time a até ±3h do novo
+// (FORECAST_ALERT_DEDUP_HOURS) — isso cobre o caso em que a previsão
+// "anda" uma hora para frente/trás entre duas checagens. A linha é
+// gravada ANTES do envio (INSERT condicional; se outro processo gravou o
+// mesmo evento ao mesmo tempo, o UNIQUE barra e o segundo não envia).
+// O alerta só é registrado quando há VAPID configurado e o envio foi
+// tentado; sem VAPID, a checagem responde severe:true mas NÃO grava a
+// dedup (para poder disparar depois, quando o push for configurado).
+//
+// ACIONAMENTO: nada aqui roda sozinho. A checagem é acionada por
+// POST /api/alerts/forecast-check (ver a rota, no fim do arquivo). Quem
+// chama: (1) manualmente (curl / painel), (2) um agendador externo — ex.:
+// cron do Render, UptimeRobot ou GitHub Actions — chamando essa rota a
+// cada 30–60 min, ou (3) o próprio PWA/servidor no futuro. NENHUM cron
+// externo foi criado por este backend; sem ninguém chamar a rota, nenhum
+// alerta de previsão é enviado. Se ALERT_CHECK_SECRET estiver configurada,
+// a rota exige o header X-Climabr-Alert-Secret com esse valor (sem ele,
+// 401); sem a variável, a rota é aberta — configure o segredo em produção.
+// Fixture de previsão (só para teste local): o corpo pode trazer
+// `forecast` (resposta do Open-Meteo) em vez de buscar na API — só é
+// aceito com ALLOW_FORECAST_FIXTURE=1 ou NODE_ENV=test; em produção a
+// rota sempre busca a previsão real.
+//
+// LIMITES: a previsão é de MODELO (Open-Meteo), não observação — pode
+// errar (falso positivo ou temporal não previsto). A cidade é geocodificada
+// por nome (Nominatim) quando lat/lng não são informados, então a previsão
+// vale para o CENTRO da cidade, não por bairro. A cota gratuita do
+// Open-Meteo pode responder 429 — nesse caso a cidade é registrada com
+// erro (code 'forecast_rate_limited') e NENHUM alerta é inventado.
+// ---------------------------------------------------------------------------
+const FORECAST_ALERT_WINDOW_HOURS = 12;
+const FORECAST_ALERT_MIN_PROB_STORM = 50; // % — regra (a): temporal/granizo
+const FORECAST_ALERT_MIN_PRECIP_MM = 10; // mm/h — regra (b): chuva forte
+const FORECAST_ALERT_MIN_PROB_HEAVY_RAIN = 70; // % — regra (b)
+const FORECAST_ALERT_MIN_GUST_KMH = 75; // km/h — regra (c): rajada
+const FORECAST_ALERT_MIN_WIND_KMH = 60; // km/h — regra (c): vento sustentado
+const FORECAST_ALERT_DEDUP_HOURS = 3; // ±3h na deduplicação por event_time
+const FORECAST_STORM_CODES = [95, 96, 99]; // WMO: tempestade (96/99 = com granizo)
+const FORECAST_HAIL_CODES = [96, 99];
+const OPEN_METEO_FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+const ALERT_CHECK_SECRET = (process.env.ALERT_CHECK_SECRET || '').trim();
+const ALLOW_FORECAST_FIXTURE =
+  process.env.ALLOW_FORECAST_FIXTURE === '1' || process.env.NODE_ENV === 'test';
+
+// Avalia a previsão horária do Open-Meteo e devolve o primeiro evento
+// severo da janela, ou null quando não há evento severo.
+// forecast: { hourly: { time[], weather_code[], precipitation[],
+//   precipitation_probability[], wind_speed_10m[], wind_gusts_10m[] },
+//   current?: { time } } — os tempos vêm em hora LOCAL da cidade
+// (timezone=auto), formato 'YYYY-MM-DDTHH:MM'. A janela começa na hora
+// atual (current.time, quando presente) e cobre as próximas 12 horas.
+// Retorna { kind, eventTime, details } ou null.
+function evaluateSevereForecast(forecast) {
+  const hourly = (forecast && forecast.hourly) || {};
+  const times = Array.isArray(hourly.time) ? hourly.time : [];
+  if (times.length === 0) return null;
+  const codes = hourly.weather_code || [];
+  const precip = hourly.precipitation || [];
+  const probs = hourly.precipitation_probability || [];
+  const winds = hourly.wind_speed_10m || [];
+  const gusts = hourly.wind_gusts_10m || [];
+
+  // Índice da primeira hora >= hora atual (comparação lexicográfica vale
+  // para o formato ISO local). Sem current.time, começa na primeira hora.
+  let start = 0;
+  const nowStr = forecast.current && forecast.current.time;
+  if (typeof nowStr === 'string') {
+    const idx = times.findIndex((t) => t >= nowStr);
+    start = idx === -1 ? times.length : idx;
+  }
+  const end = Math.min(times.length, start + FORECAST_ALERT_WINDOW_HOURS);
+
+  for (let i = start; i < end; i++) {
+    const code = Number(codes[i]);
+    const mm = typeof precip[i] === 'number' ? precip[i] : null;
+    const prob = typeof probs[i] === 'number' ? probs[i] : null;
+    const wind = typeof winds[i] === 'number' ? winds[i] : null;
+    const gust = typeof gusts[i] === 'number' ? gusts[i] : null;
+    const reasons = [];
+    let kind = null;
+    // (a) temporal / granizo — código WMO 95/96/99 + chance >= 50%
+    // (probabilidade ausente conta como sinal forte: o código já basta).
+    if (FORECAST_STORM_CODES.includes(code) && (prob === null || prob >= FORECAST_ALERT_MIN_PROB_STORM)) {
+      reasons.push(FORECAST_HAIL_CODES.includes(code) ? 'granizo' : 'temporal');
+      kind = FORECAST_HAIL_CODES.includes(code) ? 'Granizo' : 'Temporal';
+    }
+    // (b) chuva forte — >= 10 mm/h com chance >= 70%.
+    if (mm !== null && mm >= FORECAST_ALERT_MIN_PRECIP_MM && prob !== null && prob >= FORECAST_ALERT_MIN_PROB_HEAVY_RAIN) {
+      reasons.push('chuva_forte');
+      if (!kind) kind = 'Chuva';
+    }
+    // (c) vento forte — rajada >= 75 km/h ou vento sustentado >= 60 km/h.
+    if ((gust !== null && gust >= FORECAST_ALERT_MIN_GUST_KMH) || (wind !== null && wind >= FORECAST_ALERT_MIN_WIND_KMH)) {
+      reasons.push('vento_forte');
+      if (!kind) kind = 'Ventania';
+    }
+    if (kind) {
+      return {
+        kind,
+        eventTime: String(times[i]).slice(0, 16), // 'YYYY-MM-DDTHH:MM'
+        details: {
+          hour: String(times[i]).slice(0, 16),
+          weatherCode: Number.isFinite(code) ? code : null,
+          precipitationMm: mm,
+          precipitationProbability: prob,
+          windKmh: wind,
+          windGustKmh: gust,
+          reasons,
+        },
+      };
+    }
+  }
+  return null;
+}
+
+// Busca a previsão horária do Open-Meteo para uma coordenada. Lança erro
+// com .statusCode quando a API responde erro (ex.: 429 da cota gratuita —
+// o chamador registra e NÃO inventa alerta). Timeout 15 s.
+async function fetchForecast(lat, lng) {
+  const url = `${OPEN_METEO_FORECAST_URL}?${new URLSearchParams({
+    latitude: String(lat),
+    longitude: String(lng),
+    current: 'temperature_2m',
+    hourly: 'weather_code,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m',
+    timezone: 'auto',
+    forecast_days: '2',
+  })}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  if (!res.ok) {
+    const err = new Error(`Open-Meteo respondeu HTTP ${res.status}`);
+    err.statusCode = res.status;
+    throw err;
+  }
+  return res.json();
+}
+
+// Texto do push do alerta de previsão, no idioma da inscrição (pt/en/es —
+// mesmo padrão do push de confirmação). A hora é a hora local da cidade.
+const FORECAST_ALERT_KIND_LABEL = {
+  pt: { Temporal: 'Temporal', Granizo: 'Granizo', Ventania: 'Ventania', Chuva: 'Chuva forte' },
+  en: { Temporal: 'Severe storm', Granizo: 'Hail', Ventania: 'Strong wind', Chuva: 'Heavy rain' },
+  es: { Temporal: 'Tormenta fuerte', Granizo: 'Granizo', Ventania: 'Viento fuerte', Chuva: 'Lluvia fuerte' },
+};
+
+function forecastDetailText(lang, kind, details) {
+  const prob = details.precipitationProbability;
+  const mm = details.precipitationMm;
+  const gust = details.windGustKmh;
+  const wind = details.windKmh;
+  if (lang === 'en') {
+    if (kind === 'Granizo') return `Hail expected${prob !== null ? ` (${prob}% chance)` : ''}.`;
+    if (kind === 'Temporal') return `Thunderstorm expected${prob !== null ? ` (${prob}% chance)` : ''}.`;
+    if (kind === 'Chuva') return `Heavy rain expected${mm !== null ? ` (${mm} mm/h` : ''}${prob !== null ? `, ${prob}% chance` : ''}${mm !== null ? ')' : '.'}`;
+    return `Strong wind expected${gust !== null ? ` (gusts up to ${gust} km/h)` : wind !== null ? ` (${wind} km/h)` : ''}.`;
+  }
+  if (lang === 'es') {
+    if (kind === 'Granizo') return `Granizo previsto${prob !== null ? ` (${prob}% de probabilidad)` : ''}.`;
+    if (kind === 'Temporal') return `Tormenta prevista${prob !== null ? ` (${prob}% de probabilidad)` : ''}.`;
+    if (kind === 'Chuva') return `Lluvia fuerte prevista${mm !== null ? ` (${mm} mm/h` : ''}${prob !== null ? `, ${prob}% de probabilidad` : ''}${mm !== null ? ')' : '.'}`;
+    return `Viento fuerte previsto${gust !== null ? ` (ráfagas de hasta ${gust} km/h)` : wind !== null ? ` (${wind} km/h)` : ''}.`;
+  }
+  if (kind === 'Granizo') return `Granizo previsto${prob !== null ? ` (chance de ${prob}%)` : ''}.`;
+  if (kind === 'Temporal') return `Tempestade prevista${prob !== null ? ` (chance de ${prob}%)` : ''}.`;
+  if (kind === 'Chuva') return `Chuva forte prevista${mm !== null ? ` (${mm} mm/h` : ''}${prob !== null ? `, chance de ${prob}%` : ''}${mm !== null ? ')' : '.'}`;
+  return `Vento forte previsto${gust !== null ? ` (rajadas de até ${gust} km/h)` : wind !== null ? ` (${wind} km/h)` : ''}.`;
+}
+
+function buildForecastPushPayload(lang, uf, cidade, kind, eventTime, details) {
+  const l = FORECAST_ALERT_KIND_LABEL[lang] ? lang : 'pt';
+  const label = FORECAST_ALERT_KIND_LABEL[l][kind] || kind;
+  const hour = String(eventTime).slice(11, 16); // 'HH:MM' local
+  const detail = forecastDetailText(l, kind, details);
+  let body;
+  if (l === 'en') {
+    body = `${label} expected in ${cidade} around ${hour} — ${detail} Open the app and report when it arrives.`;
+  } else if (l === 'es') {
+    body = `${label} previsto en ${cidade} alrededor de las ${hour} — ${detail} Abre la app y repórtalo cuando llegue.`;
+  } else {
+    body = `${label} previsto em ${cidade} por volta das ${hour} — ${detail} Abra o app e reporte quando chegar.`;
+  }
+  return {
+    title: 'ClimaBR',
+    body,
+    tag: `climabr-forecast-${kind}-${String(eventTime).replace(/[^0-9]/g, '')}`,
+    url: '/',
+    data: {
+      forecastAlert: true,
+      tipo: kind === 'Chuva' ? 'Chuva' : kind,
+      cidade,
+      uf,
+      eventTime,
+      url: '/',
+    },
+  };
+}
+
+// Deduplicação: já existe alerta do mesmo kind nesta cidade com event_time
+// a até ±3h do novo? (Cobre a previsão "andar" 1h entre checagens.)
+async function findRecentForecastAlert(uf, cidade, kind, eventTime) {
+  const rows = await db.query(
+    `SELECT * FROM forecast_alerts
+      WHERE LOWER(uf) = LOWER(?) AND LOWER(cidade) = LOWER(?) AND event_kind = ?
+      ORDER BY created_at DESC, id DESC LIMIT 20`,
+    [uf, cidade, kind]
+  );
+  const evMs = Date.parse(`${eventTime}:00`);
+  if (!Number.isFinite(evMs)) return null;
+  return rows.find((r) => {
+    const ms = Date.parse(`${r.event_time}:00`);
+    return Number.isFinite(ms) && Math.abs(ms - evMs) <= FORECAST_ALERT_DEDUP_HOURS * 3600 * 1000;
+  }) || null;
+}
+
+// Checa UMA cidade e, se houver evento severo sem duplicata, dispara o push.
+// opts: { lat?, lng?, forecast? } — forecast é a fixture de teste (só vale
+// quando ALLOW_FORECAST_FIXTURE; a rota valida antes de chegar aqui).
+// Retorna { uf, cidade, checked, severe, duplicate?, eventKind?, eventTime?,
+//   details?, sent?, removed?, total?, reason?, error?, code? }.
+async function checkCityForecast(uf, cidade, opts = {}) {
+  const ufNorm = String(uf).toUpperCase().slice(0, 2);
+  const cidadeNorm = String(cidade).trim();
+  if (!pushConfigured) {
+    return { uf: ufNorm, cidade: cidadeNorm, checked: false, severe: null, reason: 'vapid_not_configured' };
+  }
+  let lat = opts.lat;
+  let lng = opts.lng;
+  let forecast = opts.forecast || null;
+  try {
+    if (!forecast) {
+      if (lat === undefined || lng === undefined) {
+        const place = await geocodeCity(cidadeNorm, ufNorm);
+        if (!place) return { uf: ufNorm, cidade: cidadeNorm, checked: false, severe: null, reason: 'city_not_found' };
+        lat = Number(place.lat);
+        lng = Number(place.lon);
+      }
+      forecast = await fetchForecast(lat, lng);
+    }
+  } catch (err) {
+    console.warn(`[forecast-alert] falha ao buscar previsão de ${cidadeNorm}/${ufNorm}:`, err.message);
+    return {
+      uf: ufNorm, cidade: cidadeNorm, checked: false, severe: null,
+      error: err.message,
+      code: err.statusCode === 429 ? 'forecast_rate_limited' : 'forecast_unavailable',
+    };
+  }
+  const severe = evaluateSevereForecast(forecast);
+  if (!severe) {
+    return { uf: ufNorm, cidade: cidadeNorm, checked: true, severe: false };
+  }
+  // Deduplicação (mesmo evento/cidade não dispara duas vezes).
+  const dup = await findRecentForecastAlert(ufNorm, cidadeNorm, severe.kind, severe.eventTime);
+  if (dup) {
+    return {
+      uf: ufNorm, cidade: cidadeNorm, checked: true, severe: true, duplicate: true,
+      eventKind: severe.kind, eventTime: severe.eventTime, details: severe.details,
+      alertId: dup.id,
+    };
+  }
+  // Grava ANTES de enviar (UNIQUE barra corrida simultânea do mesmo evento).
+  let alertRow;
+  try {
+    const info = await db.insert(
+      'INSERT INTO forecast_alerts (uf, cidade, event_kind, event_time, details, sent_count) VALUES (?, ?, ?, ?, ?, 0)',
+      [ufNorm, cidadeNorm, severe.kind, severe.eventTime, JSON.stringify(severe.details)]
+    );
+    alertRow = await db.get('SELECT * FROM forecast_alerts WHERE id = ?', [info.id]);
+  } catch (err) {
+    const msg = String((err && err.message) || '');
+    if (err && (err.code === '23505' || /unique|UNIQUE/i.test(msg))) {
+      const again = await findRecentForecastAlert(ufNorm, cidadeNorm, severe.kind, severe.eventTime);
+      return {
+        uf: ufNorm, cidade: cidadeNorm, checked: true, severe: true, duplicate: true,
+        eventKind: severe.kind, eventTime: severe.eventTime, details: severe.details,
+        alertId: again ? again.id : null,
+      };
+    }
+    throw err;
+  }
+  const subs = await subsForCity(ufNorm, cidadeNorm, null);
+  const { sent, removed } = await sendPushToSubs(subs, (sub) =>
+    buildForecastPushPayload(sub.lang || 'pt', ufNorm, cidadeNorm, severe.kind, severe.eventTime, severe.details)
+  );
+  await db.run('UPDATE forecast_alerts SET sent_count = ? WHERE id = ?', [sent, alertRow.id]);
+  console.log(
+    `[forecast-alert] ${severe.kind} previsto em ${cidadeNorm}/${ufNorm} às ${severe.eventTime} (${JSON.stringify(severe.details)}): ${sent} push enviado(s), ${removed} inscrição(ões) removida(s), ${subs.length} na cidade.`
+  );
+  return {
+    uf: ufNorm, cidade: cidadeNorm, checked: true, severe: true, duplicate: false,
+    eventKind: severe.kind, eventTime: severe.eventTime, details: severe.details,
+    alertId: alertRow.id, sent, removed, total: subs.length,
+  };
 }
 
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
@@ -344,6 +803,195 @@ function isConfirmedByThreshold(votos) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Ranking + selo "Colaborador Verificado" (09/12)
+// ---------------------------------------------------------------------------
+// "CONFIRMADO" = o MESMO limiar do push e da substituição: >= 3 votos
+// Confirmo E >= 70% de confirmação (PUSH_MIN_CONFIRMO / PUSH_MIN_PCT).
+// Não basta 1 voto: um reporte com 1 Confirmo e 0 Fake (100%) NÃO é
+// confirmado — faltam os 3 Confirmo. Um com 3 Confirmo e 2 Fake (60%)
+// também NÃO é.
+// SELO: o autor é "Colaborador Verificado" quando tem >= 5 reportes
+// confirmados (RANKING_VERIFIED_MIN_CONFIRMED). O cálculo é feito NO
+// SERVIDOR (nunca confia no cliente) e sai junto com os reportes
+// (GET /api/reports -> campo `autor.verificado`) e com o ranking de
+// colaboradores (GET /api/rankings/colaboradores -> `verificado`).
+// O QUE O RANKING CONTA: reportes confirmados de TODOS os status
+// (ativo, expirado, substituido). A confirmação é um fato histórico:
+// um reporte que valeu 6h e expirou continua contando para o bairro e
+// para o autor — senão o ranking esvaziaria a cada 6h. Reportes ocultos
+// pela moderação (5+ Fake e <30% de confirmação) nunca são confirmados
+// (o limiar exige >= 70%), então não entram — não é preciso filtrá-los
+// à parte.
+// O QUE É EXIBIDO (privacidade): só o NOME DE EXIBIÇÃO — o nome do
+// perfil Google (guardado em users.name no login, via /api/auth/google)
+// ou o nome do cadastro manual (guardado em users.name quando o app o
+// envia junto com o localId). Sem nome guardado, mostra um identificador
+// parcial: "Usuário ••••abcd" (últimos 4 caracteres da chave local) ou
+// "Usuário Google ••••abcd" (últimos 4 do sub Google). NUNCA saem e-mail,
+// google_sub completo, localId completo, telefone ou outro dado pessoal.
+// Agrupamento sem acento de caixa: bairros/cidades com grafias diferentes
+// ("São Paulo" x "são paulo") contam juntos (GROUP BY LOWER(...)); a
+// grafia exibida é a primeira em ordem alfabética (MIN(...)).
+// ---------------------------------------------------------------------------
+const RANKING_VERIFIED_MIN_CONFIRMED = 5;
+const RANKING_DEFAULT_LIMIT = 10;
+const RANKING_MAX_LIMIT = 50;
+
+// Agregado de votos por reporte (confirmo / total). Usado como subquery
+// em todas as consultas de ranking — um só lugar define "confirmado".
+const VOTES_AGG_SQL = `
+  SELECT report_id,
+    SUM(CASE WHEN vote = 'y' THEN 1 ELSE 0 END) AS confirmo,
+    COUNT(*) AS total_votos
+  FROM votes
+  GROUP BY report_id
+`;
+// Condição "confirmado" sobre o alias `c` (o agregado acima). NULLIF
+// evita divisão por zero num reporte sem votos (que nunca é confirmado).
+const CONFIRMED_COND_SQL =
+  `COALESCE(c.confirmo, 0) >= ${PUSH_MIN_CONFIRMO} AND ` +
+  `COALESCE(c.confirmo, 0) * 1.0 / NULLIF(COALESCE(c.total_votos, 0), 0) >= ${PUSH_MIN_PCT / 100}`;
+
+// Chave canônica do autor de um reporte: 'google:<sub>' para login Google
+// (reports.google_sub) ou 'user:<id>' para usuário local/manual
+// (reports.user_id, que aponta para users.id). Reportes Google têm
+// user_id NULL e reportes locais têm google_sub NULL — por isso a chave
+// precisa juntar as duas colunas.
+const AUTHOR_KEY_SQL =
+  `CASE WHEN r.google_sub IS NOT NULL AND r.google_sub <> '' THEN 'google:' || r.google_sub ` +
+  `WHEN r.user_id IS NOT NULL THEN 'user:' || r.user_id ELSE NULL END`;
+
+// Chave canônica do autor de uma linha de reports (mesma regra do SQL).
+function authorKeyOfReport(row) {
+  if (row.google_sub) return `google:${row.google_sub}`;
+  if (row.user_id !== null && row.user_id !== undefined) return `user:${row.user_id}`;
+  return null;
+}
+
+// Nome de exibição de um autor, a partir da chave canônica. Busca
+// users.name; sem nome, devolve identificador parcial (últimos 4
+// caracteres). Nunca expõe e-mail, sub/localId completo ou telefone.
+async function authorDisplayName(authorKey) {
+  if (!authorKey) return null;
+  if (authorKey.startsWith('google:')) {
+    const sub = authorKey.slice('google:'.length);
+    const row = await db.get('SELECT name FROM users WHERE google_sub = ?', [sub]);
+    if (row && row.name) return String(row.name);
+    return `Usuário Google ••••${String(sub).slice(-4)}`;
+  }
+  if (authorKey.startsWith('user:')) {
+    const id = Number(authorKey.slice('user:'.length));
+    if (!Number.isInteger(id)) return null;
+    const row = await db.get('SELECT name, local_key FROM users WHERE id = ?', [id]);
+    if (!row) return `Usuário #${id}`;
+    if (row.name) return String(row.name);
+    if (row.local_key) return `Usuário ••••${String(row.local_key).slice(-4)}`;
+    return `Usuário #${id}`;
+  }
+  return null;
+}
+
+// Quantos reportes confirmados cada autor tem (mapa authorKey -> n).
+// Uma só consulta — usada por GET /api/reports (selo no card) e pelo
+// ranking de colaboradores. Sem filtro de cidade: o selo é do autor no
+// app todo, não só numa cidade.
+async function confirmedCountsByAuthor() {
+  const rows = await db.query(
+    `SELECT ${AUTHOR_KEY_SQL} AS author_key, COUNT(*) AS confirmados
+       FROM reports r
+       LEFT JOIN (${VOTES_AGG_SQL}) c ON c.report_id = r.id
+      WHERE ${CONFIRMED_COND_SQL}
+      GROUP BY ${AUTHOR_KEY_SQL}`,
+    []
+  );
+  const map = new Map();
+  for (const row of rows) {
+    if (row.author_key) map.set(row.author_key, Number(row.confirmados) || 0);
+  }
+  return map;
+}
+
+// Ranking de bairros: os bairros com mais reportes confirmados, do maior
+// para o menor. Filtros opcionais uf/cidade (comparação sem acento de
+// caixa). `total` = todos os reportes do bairro (confirmados ou não),
+// para contexto. Só entram bairros com ao menos 1 confirmado.
+async function rankingBairros({ uf, cidade, limit }) {
+  const where = [];
+  const params = [];
+  if (uf) { where.push('LOWER(r.uf) = LOWER(?)'); params.push(uf); }
+  if (cidade) { where.push('LOWER(r.cidade) = LOWER(?)'); params.push(cidade); }
+  const rows = await db.query(
+    `SELECT MIN(r.uf) AS uf, MIN(r.cidade) AS cidade, MIN(r.bairro) AS bairro,
+            COUNT(*) AS total,
+            SUM(CASE WHEN ${CONFIRMED_COND_SQL} THEN 1 ELSE 0 END) AS confirmados
+       FROM reports r
+       LEFT JOIN (${VOTES_AGG_SQL}) c ON c.report_id = r.id
+      ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+      GROUP BY LOWER(r.uf), LOWER(r.cidade), LOWER(r.bairro)
+     HAVING SUM(CASE WHEN ${CONFIRMED_COND_SQL} THEN 1 ELSE 0 END) > 0
+      ORDER BY confirmados DESC, total DESC, bairro ASC
+      LIMIT ${limit}`,
+    params
+  );
+  return rows.map((row, i) => ({
+    posicao: i + 1,
+    uf: row.uf,
+    cidade: row.cidade,
+    bairro: row.bairro,
+    confirmados: Number(row.confirmados) || 0,
+    total: Number(row.total) || 0,
+  }));
+}
+
+// Ranking de colaboradores: os autores com mais reportes confirmados, do
+// maior para o menor. `nome` é só o nome de exibição (ver
+// authorDisplayName); `verificado` é o selo (>= 5 confirmados).
+async function rankingColaboradores({ uf, cidade, limit }) {
+  const conditions = [`${AUTHOR_KEY_SQL} IS NOT NULL`];
+  const params = [];
+  if (uf) { conditions.push('LOWER(r.uf) = LOWER(?)'); params.push(uf); }
+  if (cidade) { conditions.push('LOWER(r.cidade) = LOWER(?)'); params.push(cidade); }
+  const rows = await db.query(
+    `SELECT ${AUTHOR_KEY_SQL} AS author_key,
+            COUNT(*) AS total,
+            SUM(CASE WHEN ${CONFIRMED_COND_SQL} THEN 1 ELSE 0 END) AS confirmados
+       FROM reports r
+       LEFT JOIN (${VOTES_AGG_SQL}) c ON c.report_id = r.id
+      WHERE ${conditions.join(' AND ')}
+      GROUP BY ${AUTHOR_KEY_SQL}
+     HAVING SUM(CASE WHEN ${CONFIRMED_COND_SQL} THEN 1 ELSE 0 END) > 0
+      ORDER BY confirmados DESC, total DESC
+      LIMIT ${limit}`,
+    params
+  );
+  const out = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const confirmados = Number(row.confirmados) || 0;
+    out.push({
+      posicao: i + 1,
+      nome: await authorDisplayName(row.author_key),
+      verificado: confirmados >= RANKING_VERIFIED_MIN_CONFIRMED,
+      confirmados,
+      total: Number(row.total) || 0,
+    });
+  }
+  return out;
+}
+
+// Valida os parâmetros dos rankings: limit entre 1 e 50 (padrão 10);
+// uf normalizada para 2 letras maiúsculas; cidade aparada.
+function parseRankingQuery(req) {
+  const limitRaw = Number(req.query.limit);
+  const limit = Number.isFinite(limitRaw)
+    ? Math.min(Math.max(Math.trunc(limitRaw), 1), RANKING_MAX_LIMIT)
+    : RANKING_DEFAULT_LIMIT;
+  const uf = req.query.uf ? String(req.query.uf).trim().toUpperCase().slice(0, 2) : null;
+  const cidade = req.query.cidade ? String(req.query.cidade).trim() : null;
+  return { uf, cidade, limit };
+}
+
 // Marca como 'expirado' todo reporte ativo cujo prazo de 6h já passou.
 // Nunca apaga o registro — só muda o status. Chamado no início de
 // GET /api/reports (marcação preguiçosa); o SELECT depois só pega 'ativo'.
@@ -389,20 +1037,53 @@ async function flagCount(reportId) {
   return Number(row?.n || 0);
 }
 
-async function serializeReport(row) {
+async function serializeReport(row, authorStats, includeFoto = true) {
   const votos = await voteCounts(row.id);
   const createdMs = db.tsMs(row.created_at);
   const expiresMs = db.tsMs(row.expires_at);
+  // Autor + selo (09/12, ranking): calculado NO SERVIDOR a partir dos
+  // reportes confirmados do autor no app todo. authorStats (mapas
+  // pré-calculados de contagens e nomes) é passado por GET /api/reports
+  // para não fazer N+1 consultas; sem ele (ex.: POST /api/reports, um
+  // só reporte), calcula só para este autor.
+  let autor = null;
+  const authorKey = authorKeyOfReport(row);
+  if (authorKey) {
+    let confirmados;
+    let nome;
+    if (authorStats) {
+      confirmados = authorStats.counts.get(authorKey) || 0;
+      nome = authorStats.names.get(authorKey) || null;
+    } else {
+      const counts = await confirmedCountsByAuthor();
+      confirmados = counts.get(authorKey) || 0;
+      nome = await authorDisplayName(authorKey);
+    }
+    autor = {
+      nome,
+      confirmados,
+      verificado: confirmados >= RANKING_VERIFIED_MIN_CONFIRMED,
+    };
+  }
   return {
     id: row.id,
-    userId: row.user_id,
-    googleSub: row.google_sub,
+    // NUNCA devolve user_id/google_sub: o sub completo do Google e o id
+    // interno do usuário não são dados de exibição (a identidade pública
+    // do autor é só `autor`, com nome parcial + selo — ver
+    // authorDisplayName). Antes, os dois vazavam em cada reporte listado.
+    autor,
     uf: row.uf,
     cidade: row.cidade,
     bairro: row.bairro,
     bairroCustom: Boolean(row.bairro_custom),
     tipo: row.tipo,
     descricao: row.descricao,
+    // Foto opcional do reporte (data-URL) ou null quando não há foto.
+    // Na listagem, a foto só vai quando a lista é pequena (<= 20 reportes,
+    // ver GET /api/reports): sem o corte, a visão Brasil/estado (até 100
+    // reportes) podia devolver centenas de MB de base64 e travar o celular.
+    // O POST (um só reporte) sempre devolve a foto.
+    foto: includeFoto ? (row.foto || null) : null,
     lat: row.lat,
     lng: row.lng,
     validated: Boolean(row.validated),
@@ -508,6 +1189,16 @@ async function resolveActor(req) {
         [localKey]
       );
       userRow = await db.get('SELECT id FROM users WHERE local_key = ?', [localKey]);
+    }
+    // Nome de exibição do cadastro manual (opcional, enviado pelo PWA
+    // junto com o localId): guardado em users.name para aparecer no
+    // ranking e no selo. Só o NOME — nunca e-mail ou telefone. O nome é
+    // o que o dono desta chave local declara; como o id local pode ser
+    // forjado (brecha documentada acima), o nome manual também não é
+    // uma identidade verificada — só o login Google é.
+    const displayName = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
+    if (displayName.length >= 2) {
+      await db.run('UPDATE users SET name = ? WHERE local_key = ?', [displayName, localKey]);
     }
     return { userKey: `local:${localKey}`, userId: userRow ? Number(userRow.id) : null, googleSub: null };
   }
@@ -742,6 +1433,12 @@ async function getCachedBairros(uf, cidade) {
 }
 
 async function saveCachedBairros(uf, cidade, bairros) {
+  // UNIQUE(uf, cidade) é sensível a caixa: sem este DELETE, 'São Paulo'
+  // e 'são paulo' virariam duas linhas e o cache lido seria arbitrário.
+  await db.run(
+    'DELETE FROM bairros_cache WHERE LOWER(uf) = LOWER(?) AND LOWER(cidade) = LOWER(?)',
+    [uf, cidade]
+  );
   await db.run(
     `INSERT INTO bairros_cache (uf, cidade, bairros_json, fonte, updated_at)
      VALUES (?, ?, ?, 'OpenStreetMap/Overpass', ${db.nowExpr})
@@ -820,6 +1517,11 @@ async function getCachedLimite(uf, cidade, bairro) {
 }
 
 async function saveCachedLimite(uf, cidade, bairro, geojson, fonte) {
+  // Mesmo motivo do cache de bairros (UNIQUE sensível a caixa).
+  await db.run(
+    'DELETE FROM bairros_limite_cache WHERE LOWER(uf) = LOWER(?) AND LOWER(cidade) = LOWER(?) AND LOWER(bairro) = LOWER(?)',
+    [uf, cidade, bairro]
+  );
   await db.run(
     `INSERT INTO bairros_limite_cache (uf, cidade, bairro, geojson, fonte, updated_at)
      VALUES (?, ?, ?, ?, ?, ${db.nowExpr})
@@ -968,7 +1670,11 @@ async function fetchLimiteViaOverpass(bairro, cidade, uf) {
 // ---------------------------------------------------------------------------
 const app = express();
 app.use(cors()); // libera o acesso do PWA (qualquer origem)
-app.use(express.json());
+// Limite do corpo JSON: 5 MB — cobre o reporte com foto (máx. 2 MB
+// decodificados = ~2,7 MB em base64 + o resto do corpo) com folga, e barra
+// corpos absurdos. Acima do limite, o error handler abaixo responde 413
+// { code: 'payload_too_large' } em vez do 500 genérico do Express.
+app.use(express.json({ limit: '5mb' }));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', app: 'climabr-backend', time: new Date().toISOString(), db: db.isPostgres ? 'postgres' : 'sqlite' });
@@ -982,6 +1688,8 @@ app.get('/', (req, res) => {
     'POST /api/reports',
     'POST /api/reports/:id/vote',
     'POST /api/reports/:id/flag',
+    'GET /api/rankings/bairros',
+    'GET /api/rankings/colaboradores',
     'GET /api/bairros',
     'POST /api/bairros/sugestao',
     'GET /api/bairros/sugestoes',
@@ -989,6 +1697,8 @@ app.get('/', (req, res) => {
     'GET /api/bairros/limite',
     'GET /api/push/vapid-public-key',
     'POST /api/push/subscribe',
+    'POST /api/alerts/forecast-check',
+    'GET /api/alerts/forecast',
   ]});
 });
 
@@ -1059,15 +1769,79 @@ app.get('/api/reports', async (req, res) => {
   if (bairro) { where.push('LOWER(bairro) = LOWER(?)'); params.push(bairro); }
   const sql = `SELECT * FROM reports ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY created_at DESC, id DESC LIMIT 100`;
   const rows = await db.query(sql, params);
+  // Selo no card (09/12): contagens de reportes confirmados e nomes de
+  // exibição dos autores desta página, calculados UMA vez (não por
+  // reporte) e passados para serializeReport.
+  let authorStats = null;
+  try {
+    const counts = await confirmedCountsByAuthor();
+    const names = new Map();
+    const authorKeys = [...new Set(rows.map(authorKeyOfReport).filter(Boolean))];
+    for (const key of authorKeys) names.set(key, await authorDisplayName(key));
+    authorStats = { counts, names };
+  } catch (err) {
+    console.warn('[ranking] falha ao calcular selo do autor:', err.message);
+  }
+  // Corte de foto (09/12, revisão v24): listagem com mais de 20
+  // reportes não inclui o campo `foto` (cada foto pesa até ~2,7 MB de
+  // texto). A foto continua disponível na listagem filtrada por bairro
+  // (lista pequena) e no POST /api/reports (um só reporte).
+  const incluirFoto = rows.length <= 20;
   const serialized = [];
-  for (const row of rows) serialized.push(await serializeReport(row));
+  for (const row of rows) serialized.push(await serializeReport(row, authorStats, incluirFoto));
   // Moderação automática: reportes ocultos (5+ Fake e <30% de confirmação)
   // não aparecem na listagem pública (continuam no banco).
   res.json({ reports: serialized.filter((r) => !r.hidden) });
 });
 
+// ---------------------------------------------------------------------------
+// Rankings (09/12) — leitura pública, sem autenticação (só agregados e
+// nomes de exibição; nenhum dado pessoal além do nome — ver a seção
+// "Ranking + selo" acima).
+//   GET /api/rankings/bairros?uf=SP&cidade=Pirassununga&limit=10
+//     -> { escopo: { uf, cidade }, criterioConfirmado, bairros: [
+//          { posicao, uf, cidade, bairro, confirmados, total } ] }
+//   GET /api/rankings/colaboradores?uf=SP&cidade=Pirassununga&limit=10
+//     -> { escopo, criterioConfirmado, seloMinimoConfirmados,
+//          colaboradores: [ { posicao, nome, verificado, confirmados,
+//          total } ] }
+// Sem uf/cidade, o ranking é GERAL (todas as cidades). `limit` padrão 10,
+// máximo 50. "Confirmado" = >= 3 votos Confirmo e >= 70% de confirmação;
+// o selo "Colaborador Verificado" exige >= 5 reportes confirmados.
+// ---------------------------------------------------------------------------
+app.get('/api/rankings/bairros', async (req, res) => {
+  try {
+    const { uf, cidade, limit } = parseRankingQuery(req);
+    const bairros = await rankingBairros({ uf, cidade, limit });
+    res.json({
+      escopo: { uf: uf || null, cidade: cidade || null },
+      criterioConfirmado: '>= 3 votos Confirmo e >= 70% de confirmação',
+      bairros,
+    });
+  } catch (err) {
+    console.error('[ranking] erro no ranking de bairros:', err);
+    res.status(500).json({ error: 'Erro interno ao calcular o ranking de bairros.' });
+  }
+});
+
+app.get('/api/rankings/colaboradores', async (req, res) => {
+  try {
+    const { uf, cidade, limit } = parseRankingQuery(req);
+    const colaboradores = await rankingColaboradores({ uf, cidade, limit });
+    res.json({
+      escopo: { uf: uf || null, cidade: cidade || null },
+      criterioConfirmado: '>= 3 votos Confirmo e >= 70% de confirmação',
+      seloMinimoConfirmados: RANKING_VERIFIED_MIN_CONFIRMED,
+      colaboradores,
+    });
+  } catch (err) {
+    console.error('[ranking] erro no ranking de colaboradores:', err);
+    res.status(500).json({ error: 'Erro interno ao calcular o ranking de colaboradores.' });
+  }
+});
+
 app.post('/api/reports', async (req, res) => {
-  const { uf, cidade, bairro, tipo, descricao, lat, lng } = req.body || {};
+  const { uf, cidade, bairro, tipo, descricao, lat, lng, foto } = req.body || {};
   const bairroCustom = req.body && req.body.bairroCustom ? 1 : 0;
 
   if (!tipo || !TIPOS_PERMITIDOS.includes(tipo)) {
@@ -1088,6 +1862,13 @@ app.post('/api/reports', async (req, res) => {
   const lngNum = Number(lng);
   if (latNum < -90 || latNum > 90 || lngNum < -180 || lngNum > 180) {
     return res.status(400).json({ error: 'lat/lng fora dos limites geográficos.' });
+  }
+  // Foto (opcional): validada ANTES de qualquer escrita — tipo inválido
+  // (400) ou grande demais (413) recusa o reporte inteiro, sem criar nada.
+  // Sem foto (ausente/null/vazia) o reporte segue exatamente como antes.
+  const photoError = validateReportPhoto(foto);
+  if (photoError) {
+    return res.status(photoError.status).json({ error: photoError.error, code: photoError.code });
   }
 
   // Identidade: usuário Google precisa de idToken válido (401 sem ele);
@@ -1147,12 +1928,15 @@ app.post('/api/reports', async (req, res) => {
   }
 
   const info = await db.insert(
-    `INSERT INTO reports (user_id, google_sub, uf, cidade, bairro, bairro_custom, tipo, descricao, lat, lng, validated, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${db.expiresExpr})`,
+    `INSERT INTO reports (user_id, google_sub, uf, cidade, bairro, bairro_custom, tipo, descricao, foto, lat, lng, validated, expires_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${db.expiresExpr})`,
     [
       resolved.userId, resolved.googleSub,
       ufNorm, cidadeNorm, bairroNorm, bairroCustom, tipo,
-      descricao || null, latNum, lngNum, check.validated ? 1 : 0,
+      // Descrição sem teto aceitava até ~5 MB de texto por reporte (o
+      // limite do corpo JSON): corta em 500 caracteres no servidor.
+      typeof descricao === 'string' ? descricao.trim().slice(0, 500) : null,
+      foto || null, latNum, lngNum, check.validated ? 1 : 0,
     ]
   );
 
@@ -1635,8 +2419,130 @@ app.post('/api/push/subscribe', async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// Alerta de temporal forte previsto — rotas (09/12)
+// ---------------------------------------------------------------------------
+// POST /api/alerts/forecast-check — dispara a checagem da previsão.
+//   Corpo (tudo opcional): { uf, cidade, lat?, lng?, forecast?, secret? }
+//   - Com uf+cidade: checa só essa cidade (lat/lng dispensam o geocode por
+//     nome via Nominatim).
+//   - Sem uf/cidade: checa TODAS as cidades que têm inscrições push
+//     (SELECT DISTINCT uf, cidade de push_subscriptions) — é o modo do
+//     agendador: uma chamada cobre todas as cidades com inscritos.
+//   - `forecast`: fixture (resposta do Open-Meteo) para teste local — só é
+//     aceito com ALLOW_FORECAST_FIXTURE=1 ou NODE_ENV=test; sem isso,
+//     responde 400 { code: 'fixture_not_allowed' } e a rota sempre busca a
+//     previsão real. Em produção, NUNCA envie `forecast`.
+//   - Segredo: se ALERT_CHECK_SECRET estiver configurada, exige o header
+//     X-Climabr-Alert-Secret com esse valor (ou `secret` no corpo); sem
+//     ele, 401. Sem a variável, a rota é aberta (configure em produção).
+//   Resposta 200: { checkedAt, checked: [ { uf, cidade, checked, severe,
+//     duplicate?, eventKind?, eventTime?, details?, sent?, removed?,
+//     total?, reason?, error?, code? } ] } — uma entrada por cidade; a
+//   falha de uma cidade (ex.: Open-Meteo 429) NÃO aborta as outras.
+//   ATENÇÃO: nada neste backend chama esta rota sozinho — é preciso um
+//   agendador externo (cron do Render, UptimeRobot, GitHub Actions, ...)
+//   chamando-a a cada 30–60 min, ou chamada manual. Sem isso, nenhum
+//   alerta de previsão é enviado. Ver README ("Alerta de temporal forte").
+// GET /api/alerts/forecast?uf=XX&cidade=... — últimos alertas de previsão
+//   emitidos (ordem decrescente, até 50; ?limit= N menor). Leitura pública
+//   (só uf/cidade/kind/hora — sem dados de inscritos).
+app.post('/api/alerts/forecast-check', async (req, res) => {
+  const body = req.body || {};
+  if (ALERT_CHECK_SECRET) {
+    const given = String(req.headers['x-climabr-alert-secret'] || body.secret || '');
+    if (given !== ALERT_CHECK_SECRET) {
+      return res.status(401).json({ error: 'Segredo do alerta de previsão ausente ou inválido.', code: 'alert_secret_required' });
+    }
+  }
+  let fixture = null;
+  if (body.forecast !== undefined && body.forecast !== null) {
+    if (!ALLOW_FORECAST_FIXTURE) {
+      return res.status(400).json({ error: 'Fixture de previsão só é aceita com ALLOW_FORECAST_FIXTURE=1 ou NODE_ENV=test.', code: 'fixture_not_allowed' });
+    }
+    fixture = body.forecast;
+  }
+  const uf = body.uf || req.query.uf;
+  const cidade = body.cidade || req.query.cidade;
+  const lat = body.lat !== undefined ? Number(body.lat) : undefined;
+  const lng = body.lng !== undefined ? Number(body.lng) : undefined;
+  if ((uf && !cidade) || (!uf && cidade)) {
+    return res.status(400).json({ error: 'Informe uf e cidade juntos (ou nenhum dos dois, para checar todas as cidades com inscritos).' });
+  }
+  if ((lat !== undefined && Number.isNaN(lat)) || (lng !== undefined && Number.isNaN(lng))) {
+    return res.status(400).json({ error: 'lat e lng devem ser números.', code: 'lat_lng_invalidos' });
+  }
+  // lat sem lng (ou vice-versa) era ignorado em silêncio e a checagem
+  // caía no geocode por nome — agora é 400 explícito. Antes, a checagem
+  // de NaN só valia com uf+cidade, e lat=NaN sem cidade chegava a
+  // fetchForecast(NaN, NaN) e virava erro 400 do Open-Meteo.
+  if ((lat === undefined) !== (lng === undefined)) {
+    return res.status(400).json({ error: 'Informe lat e lng juntos (ou nenhum dos dois).', code: 'lat_lng_incompletos' });
+  }
+
+  const checked = [];
+  try {
+    if (uf && cidade) {
+      checked.push(await checkCityForecast(uf, cidade, { lat, lng, forecast: fixture }));
+    } else {
+      const cities = await db.query(
+        'SELECT DISTINCT uf, cidade FROM push_subscriptions WHERE uf IS NOT NULL AND cidade IS NOT NULL ORDER BY uf, cidade'
+      );
+      if (cities.length === 0) {
+        return res.json({ checkedAt: new Date().toISOString(), checked: [], reason: 'no_subscribed_cities' });
+      }
+      for (const c of cities) {
+        try {
+          checked.push(await checkCityForecast(c.uf, c.cidade, { forecast: fixture }));
+        } catch (err) {
+          console.warn(`[forecast-alert] erro ao checar ${c.cidade}/${c.uf}:`, err.message);
+          checked.push({ uf: c.uf, cidade: c.cidade, checked: false, severe: null, error: err.message, code: 'check_failed' });
+        }
+      }
+    }
+  } catch (err) {
+    console.error('[forecast-alert] erro na checagem:', err);
+    return res.status(500).json({ error: 'Erro interno ao checar a previsão.', code: 'forecast_check_failed' });
+  }
+  res.json({ checkedAt: new Date().toISOString(), checked });
+});
+
+app.get('/api/alerts/forecast', async (req, res) => {
+  const { uf, cidade } = req.query;
+  const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
+  const where = [];
+  const params = [];
+  if (uf) { where.push('LOWER(uf) = LOWER(?)'); params.push(uf); }
+  if (cidade) { where.push('LOWER(cidade) = LOWER(?)'); params.push(cidade); }
+  const rows = await db.query(
+    `SELECT * FROM forecast_alerts ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY created_at DESC, id DESC LIMIT ${limit}`,
+    params
+  );
+  res.json({
+    alerts: rows.map((r) => ({
+      id: r.id,
+      uf: r.uf,
+      cidade: r.cidade,
+      eventKind: r.event_kind,
+      eventTime: r.event_time,
+      details: (() => { try { return JSON.parse(r.details || 'null'); } catch (e) { return null; } })(),
+      sentCount: r.sent_count,
+      createdAt: r.created_at,
+    })),
+  });
+});
+
 app.use((req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 app.use((err, req, res, _next) => {
+  // Corpo JSON acima do limite (express.json, '5mb'): 413 com código claro,
+  // sem criar nada. O PWA comprime a foto antes de enviar, então um 413
+  // aqui normalmente é um cliente enviando direto ao backend.
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({
+      error: 'Corpo da requisição muito grande (limite de 5 MB). A foto do reporte tem no máximo 2 MB.',
+      code: 'payload_too_large',
+    });
+  }
   console.error(err);
   res.status(500).json({ error: 'Erro interno do servidor.' });
 });

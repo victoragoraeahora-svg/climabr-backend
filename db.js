@@ -134,6 +134,10 @@ function tsMs(value) {
 //   reports: bairro_custom = 1 quando o bairro foi digitado ("Outro") ou
 //     não está na lista oficial do OpenStreetMap — não-verificado, sem
 //     inventar que é oficial.
+//   reports.foto (09/12): foto OPCIONAL do reporte, guardada como data-URL
+//     (data:image/jpeg|png|webp;base64,...) — ver server.js
+//     (PHOTO_MAX_BYTES). Sem foto o valor é NULL; reportes antigos sem a
+//     coluna ganham a coluna NULL na migração de init().
 //   reports.notified = 1 quando o push de confirmação daquele reporte já
 //     foi enviado (limiar atingido) — evita reenvio a cada voto novo.
 //   reports.status ('ativo' | 'expirado' | 'substituido') + expires_at +
@@ -157,6 +161,14 @@ function tsMs(value) {
 //     "Centro").
 //   bairros_limite_cache: polígono (GeoJSON) do limite de um bairro, com
 //     cache de 30 dias; só guarda limites encontrados (404 não é cacheado).
+//   forecast_alerts: alertas de temporal forte previstos (09/12) — uma
+//     linha por uf+cidade+event_kind+event_time (UNIQUE): é a
+//     deduplicação do alerta — o mesmo evento/cidade não dispara duas
+//     vezes. event_time é a primeira hora severa da previsão (hora local
+//     da cidade, formato ISO 'YYYY-MM-DDTHH:MM'). details guarda o JSON
+//     com o motivo (código WMO, precipitação, chance, vento, rajada).
+//     sent_count = inscrições que receberam o push (0 quando não havia
+//     inscrito na cidade).
 // ---------------------------------------------------------------------------
 const SCHEMA_SQLITE = `
   CREATE TABLE IF NOT EXISTS users (
@@ -180,6 +192,7 @@ const SCHEMA_SQLITE = `
     bairro_custom INTEGER NOT NULL DEFAULT 0,
     tipo TEXT NOT NULL,
     descricao TEXT,
+    foto TEXT,
     lat REAL,
     lng REAL,
     validated INTEGER NOT NULL DEFAULT 0,
@@ -278,6 +291,21 @@ const SCHEMA_SQLITE = `
     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE (uf, cidade, bairro)
   );
+
+  -- Alerta de temporal forte previsto (09/12): deduplicação por
+  -- uf+cidade+event_kind+event_time — o mesmo evento/cidade só dispara
+  -- uma vez. Ver server.js (FORECAST_ALERT_*).
+  CREATE TABLE IF NOT EXISTS forecast_alerts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uf TEXT NOT NULL,
+    cidade TEXT NOT NULL,
+    event_kind TEXT NOT NULL,
+    event_time TEXT NOT NULL,
+    details TEXT,
+    sent_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (uf, cidade, event_kind, event_time)
+  );
 `;
 
 const SCHEMA_POSTGRES = `
@@ -302,6 +330,7 @@ const SCHEMA_POSTGRES = `
     bairro_custom INTEGER NOT NULL DEFAULT 0,
     tipo TEXT NOT NULL,
     descricao TEXT,
+    foto TEXT,
     lat DOUBLE PRECISION,
     lng DOUBLE PRECISION,
     validated INTEGER NOT NULL DEFAULT 0,
@@ -388,6 +417,18 @@ const SCHEMA_POSTGRES = `
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     UNIQUE (uf, cidade, bairro)
   );
+
+  CREATE TABLE IF NOT EXISTS forecast_alerts (
+    id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    uf TEXT NOT NULL,
+    cidade TEXT NOT NULL,
+    event_kind TEXT NOT NULL,
+    event_time TEXT NOT NULL,  -- hora local da cidade, 'YYYY-MM-DDTHH:MM' (sem offset; ver comentário acima)
+    details TEXT,
+    sent_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (uf, cidade, event_kind, event_time)
+  );
 `;
 
 async function init() {
@@ -419,6 +460,10 @@ async function init() {
     if (!repCols.includes('substituido_por')) {
       sqliteDb.exec('ALTER TABLE reports ADD COLUMN substituido_por INTEGER');
     }
+    // Foto no reporte (09/12): coluna nova, NULL = reporte sem foto.
+    if (!repCols.includes('foto')) {
+      sqliteDb.exec('ALTER TABLE reports ADD COLUMN foto TEXT');
+    }
     sqliteDb.exec(
       "UPDATE reports SET expires_at = datetime(created_at, '+6 hours') WHERE expires_at IS NULL"
     );
@@ -441,6 +486,10 @@ async function init() {
     );
     await pgPool.query(
       'ALTER TABLE reports ADD COLUMN IF NOT EXISTS substituido_por INTEGER'
+    );
+    // Foto no reporte (09/12): coluna nova, NULL = reporte sem foto.
+    await pgPool.query(
+      'ALTER TABLE reports ADD COLUMN IF NOT EXISTS foto TEXT'
     );
     await pgPool.query(
       "UPDATE reports SET expires_at = created_at + interval '6 hours' WHERE expires_at IS NULL"

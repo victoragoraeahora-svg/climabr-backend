@@ -51,6 +51,65 @@ Quando um reporte é **confirmado pela maioria**, quem tem o app instalado naque
 - **Render gratuito dorme:** após inatividade o serviço hiberna; o push pode **atrasar até o serviço acordar** (o voto que cruza o limiar acorda o serviço, mas o envio em si acontece quando ele já estiver no ar).
 - **Envio real não testado:** o fluxo foi testado localmente (inscrição, limiar e marcação de notificado), mas o recebimento num celular de verdade ainda não foi verificado.
 
+
+## Foto no reporte (09/12)
+
+- **Onde a foto fica armazenada:** na coluna `reports.foto` do banco (Postgres no Render ou SQLite local — a mesma tabela nos dois motores, ver `db.js`; bancos antigos ganham a coluna `foto TEXT` na migração de `init()`, com `NULL` nos reportes antigos). A foto é guardada como **data-URL** (`data:image/jpeg|png|webp;base64,...`) enviada no corpo JSON de `POST /api/reports` (campo opcional `foto`) e devolvida em `GET /api/reports` no campo `foto` (`null` quando não há foto). **Não há armazenamento de arquivos nem CDN** — essa é a escolha deliberada de simplicidade: zero infra nova, a foto viaja junto com o reporte e some com ele quando expira (o registro continua no banco como expirado, com a foto).
+- **Limites:** tipos aceitos **JPEG, PNG e WebP**; tamanho máximo **2 MB decodificados** (após o base64). O corpo JSON do Express aceita até **5 MB** — 2 MB em base64 viram ~2,7 MB de texto, então 5 MB cobre a foto + o resto do corpo com folga. Foto acima de 2 MB (corpo válido): **413** `{ code: 'photo_too_large' }`; tipo não permitido ou data-URL malformada: **400** `{ code: 'photo_invalid_type' | 'photo_invalid' }`; corpo acima de 5 MB: **413** `{ code: 'payload_too_large' }`. Em todos os casos **o reporte não é criado** (a validação acontece antes de qualquer escrita).
+- **No app (PWA):** o modal de reporte tem **"Tirar foto"** (câmera, `capture="environment"`) e **"Galeria"** (`accept="image/*"`). A imagem é **comprimida no aparelho antes de enviar**: largura máxima **1280 px** (mantém a proporção), exportada como **JPEG 0.8** (PNG/WebP viram JPEG). Se mesmo comprimida passar de 2 MB, o app mostra o erro e **não anexa a foto** — o reporte pode ser enviado sem ela. A foto é **opcional**: reportes sem foto funcionam exatamente como antes. No card do reporte a foto aparece como **miniatura clicável** (toque abre em tamanho maior num overlay; toque de novo fecha). Se o servidor recusar a foto, o app avisa e **mantém o modal aberto** (sem salvar localmente, para não burlar a validação) — basta remover a foto e enviar de novo.
+- **Impacto no banco:** cada foto com 2 MB custa ~2,7 MB de texto no banco (base64 infla ~33%). No Postgres gratuito do Render (1 GB) isso dá ~370 fotos de tamanho máximo — na prática as fotos comprimidas do app ficam bem abaixo de 2 MB. O `GET /api/reports` devolve a foto inteira em cada reporte (limite de 100 por consulta): prefira filtrar por `uf/cidade/bairro` em vez de listar tudo. Uma evolução futura é servir a foto por endpoint próprio (`GET /api/reports/:id/foto`) ou gerar miniatura separada — hoje a lista traz a foto completa.
+- **Reporte local (sem backend):** a foto também vai para o reporte salvo em `localStorage`, mas o limite do `localStorage` é ~5 MB: se estourar, o app salva o reporte **sem a foto** (o reporte não se perde, só a foto neste aparelho). A foto do servidor não é afetada.
+- **Regras que NÃO mudaram:** 1 voto a cada 30 min no app todo (429), 1 reporte por bairro até trocar de bairro (409), token Google validado em cada ação (401), moderação (5+ Fake e <30% oculta), validade de 6h com substituição, push de confirmação (≥ 3 Confirmo e ≥ 70%).
+
+### Limitações honestas da foto
+
+- **Sem CDN e sem miniatura no servidor:** a foto original (comprimida no cliente) é o que é guardado e servido; não há versão menor para a lista — cada card baixa a foto completa.
+- **Foto cresce o banco:** ver "Impacto no banco" acima. Não há limpeza automática de fotos de reportes expirados (o registro continua no banco, com a foto).
+- **Sem moderação de imagem:** a foto passa só pela validação de tipo/tamanho — não há detecção de conteúdo impróprio; a denúncia (`POST /api/reports/:id/flag`) e a regra de ocultação por votos Fake continuam sendo a moderação disponível.
+- **Push real em celular não testado** (como nas versões anteriores).
+
+## Alerta de temporal forte previsto (09/12)
+
+Quando a **previsão** do Open-Meteo indica temporal forte, granizo, chuva forte ou vento forte chegando numa cidade, o backend dispara um push para os inscritos daquela cidade **antes** do evento — sem esperar ninguém reportar. O alerta usa o mesmo push (VAPID) e o mesmo service worker do alerta de confirmação: o PWA não precisou de código novo de push (só o texto de Configurações, que agora menciona o aviso prévio, e o service worker `climabr-v20`).
+
+### Critério exato de severidade
+
+Janela: as **próximas 12 horas** a partir da hora atual da previsão. A primeira hora severa da janela é o "evento" (`event_time`, hora local da cidade). Dispara se **qualquer hora da janela** cumprir **qualquer** regra:
+
+| Regra | Condição (hora) | Nome do alerta |
+| ----- | --------------- | -------------- |
+| (a) Temporal / granizo | `weather_code` WMO **95** (tempestade), **96** ou **99** (tempestade com granizo) **E** `precipitation_probability` **≥ 50%** (se a probabilidade vier ausente na resposta, o código por si só basta) | `Temporal` (95) / `Granizo` (96/99) |
+| (b) Chuva forte | `precipitation` **≥ 10 mm/h** **E** `precipitation_probability` **≥ 70%** | `Chuva` (texto "Chuva forte") |
+| (c) Vento forte | `wind_gusts_10m` **≥ 75 km/h** **OU** `wind_speed_10m` **≥ 60 km/h** | `Ventania` |
+
+Prioridade quando a mesma hora cumpre mais de uma regra: **Granizo > Temporal > Chuva forte > Ventania**. **NÃO dispara:** chuva leve/moderada (ex.: 2 mm/h, mesmo com chance alta), chance abaixo do limiar (temporal com 30%, chuva forte com 60%), rajada abaixo de 75 km/h, ou evento fora da janela de 12h (um temporal daqui a 2 dias só dispara quando entrar na janela).
+
+### Deduplicação
+
+Tabela `forecast_alerts` (Postgres e SQLite): `UNIQUE (uf, cidade, event_kind, event_time)` + guarda de **±3h** — se já existe um alerta do mesmo tipo na cidade com hora a até 3h do novo (a previsão "andou" 1h entre checagens), não dispara de novo. A linha é gravada **antes** do envio, então duas checagens simultâneas do mesmo evento também não duplicam. O alerta só é registrado quando o push (VAPID) está configurado e o envio foi tentado; sem VAPID, a checagem responde `severe: true` mas não grava a dedup (para poder disparar depois, quando o push for configurado).
+
+### Como a checagem é acionada (não roda sozinha)
+
+**Nada neste backend agenda a checagem.** Ela é acionada por `POST /api/alerts/forecast-check` — manualmente ou por um agendador externo que chame essa rota a cada **30–60 min**. **Nenhum cron externo foi criado** — sem ninguém chamar a rota, nenhum alerta de previsão é enviado. Opções para agendar (a escolher pelo Victor; nenhuma configurada ainda):
+
+- **Render Cron Job** (mesma conta do backend): `curl -X POST https://climabr-backend.onrender.com/api/alerts/forecast-check -H "X-Climabr-Alert-Secret: <segredo>"` a cada 30 min.
+- **UptimeRobot / cron-job.org** (grátis): mesma chamada, a cada 30–60 min.
+- **Manual:** `curl -X POST http://localhost:3000/api/alerts/forecast-check` (local) — checa todas as cidades com inscritos; com `{ "uf": "SP", "cidade": "Pirassununga" }` no corpo, checa só essa cidade (com `lat`/`lng`, dispensa o geocode por nome).
+
+Com `ALERT_CHECK_SECRET` configurada, a rota exige o header `X-Climabr-Alert-Secret` (ou `secret` no corpo); sem a variável, a rota é aberta — configure o segredo em produção. A rota responde `{ checkedAt, checked: [...] }`, uma entrada por cidade; a falha de uma cidade (ex.: Open-Meteo 429, `code: "forecast_rate_limited"`) não aborta as outras e nenhum alerta é inventado nesse caso. `GET /api/alerts/forecast?uf&cidade` lista os últimos alertas emitidos (até 50).
+
+### Texto do push (PT/EN/ES, no idioma da inscrição)
+
+Ex.: PT — "Temporal previsto em Pirassununga por volta das 15:00 — Tempestade prevista (chance de 85%). Abra o app e reporte quando chegar." EN — "Severe storm expected in Pirassununga around 15:00 — Thunderstorm expected (85% chance). Open the app and report when it arrives." ES — "Tormenta fuerte prevista en Pirassununga alrededor de las 15:00 — Tormenta prevista (85% de probabilidad). Abre la app y repórtalo cuando llegue."
+
+### Limitações honestas do alerta de previsão
+
+- **A previsão é de modelo, não observação:** pode dar falso positivo (alertar e não vir nada) ou não prever um temporal que acontece — o alerta de confirmação (reporte com ≥ 3 Confirmo e ≥ 70%) continua sendo a fonte confiável do que está acontecendo agora.
+- **Vale para o centro da cidade, não por bairro:** a cidade é geocodificada por nome (Nominatim) quando `lat`/`lng` não são informados; o push vai para a cidade inteira (mesma audiência do alerta de confirmação).
+- **Depende do agendador:** sem ninguém chamar `POST /api/alerts/forecast-check` a cada 30–60 min, o alerta não dispara. No plano gratuito do Render o serviço dorme após inatividade — a primeira chamada depois disso pode demorar 30–60 s até acordar (o alerta sai atrasado, não perdido, se o evento ainda estiver na janela de 12h).
+- **Cota do Open-Meteo:** a API gratuita pode responder 429; nesse caso a cidade é registrada com erro e nenhum alerta é enviado (nem inventado).
+- **Push real em celular não testado** para este alerta (o envio foi verificado até o endpoint push com um servidor de teste local — ver "Como testar" no `scripts/test-forecast-alert.js`); o recebimento num celular segue a mesma limitação do push de confirmação (iPhone: PWA instalado, iOS 16.4+).
+
 ## Banco de dados: PostgreSQL no Render
 
 No plano gratuito do Render o SQLite é efêmero (perde tudo a cada deploy/restart). O caminho recomendado agora é o **PostgreSQL gratuito do Render**:
@@ -168,6 +227,8 @@ Em todos os casos, **nunca** suba o arquivo `.env` nem o `.db` — eles estão n
 | POST | `/api/reports` | Cria um reporte. Body: `{ localId }` (manual) ou `{ googleSub, idToken }` (Google — token validado no servidor, 401 sem ele), `uf, cidade, bairro, tipo, descricao?, lat, lng, bairroCustom?`. Cidade/UF divergentes do GPS → **422** `location_mismatch`; mesmo bairro do último reporte → **409** `report_bairro_locked`. O reporte nasce com `expiresAt = createdAt + 6h` |
 | POST | `/api/reports/:id/vote` | Vota Confirmo (`"y"`) ou Fake News (`"n"`). Um voto por usuário por reporte — votar de novo atualiza o voto. **Regra de 30 min:** depois de votar em qualquer reporte, o usuário não pode votar em nenhum outro por 30 minutos; dentro da janela o servidor responde **429** com `{ code: "vote_cooldown", retryAfterSeconds, retryAfterMinutes, nextVoteAt }`. Usuário Google sem token válido → **401**. Votar num reporte expirado ou substituído → **410** (`report_expired` / `report_substituido`). Body: `{ localId }` ou `{ googleSub, idToken }, vote: "y" \| "n" }` |
 | POST | `/api/reports/:id/flag` | Denuncia um reporte. Body: `{ localId }` ou `{ googleSub, idToken }, motivo? }`. 1 denúncia por usuário por reporte (repetir atualiza o motivo). Resposta: `{ reportId, flags, votos, hidden }` |
+| GET | `/api/rankings/bairros?uf=XX&cidade=...&limit=10` | **Novo (09/12):** bairros com mais reportes **confirmados** (≥ 3 Confirmo e ≥ 70%), do maior para o menor. Resposta: `{ escopo: { uf, cidade }, criterioConfirmado, bairros: [{ posicao, uf, cidade, bairro, confirmados, total }] }`. Sem `uf`/`cidade`, o ranking é geral. `limit` padrão 10, máximo 50 |
+| GET | `/api/rankings/colaboradores?uf=XX&cidade=...&limit=10` | **Novo (09/12):** usuários com mais reportes **confirmados**, do maior para o menor, com o selo. Resposta: `{ escopo, criterioConfirmado, seloMinimoConfirmados: 5, colaboradores: [{ posicao, nome, verificado, confirmados, total }] }`. `nome` é só o nome de exibição (nunca e-mail ou id completo) |
 | GET | `/api/bairros?uf=XX&cidade=...` | Bairros reais da cidade via OpenStreetMap/Overpass, com cache no banco. Resposta: `{ cidade, uf, fonte, bairros, cache }`. **Novo (09/12):** soma os bairros aprovados e, se a cidade tiver **menos de 3 bairros mapeados (OSM + aprovados), devolve só `["Centro"]`** (`centroUnico: true`, `totalMapeado` com a contagem real) |
 | POST | `/api/bairros/sugestao` | Sugere um bairro novo (fluxo "Outro" + alfinete opcional). Body: `{ localId }` ou `{ googleSub, idToken }` (Google sem token válido → **401**), `uf, cidade, nome, lat?, lng?` (lat/lng juntos ou nenhum). Nasce **pendente** (201 `{ sugestao }`); duplicata ou bairro já na lista → **409** |
 | GET | `/api/bairros/sugestoes?status=pendente` | Lista sugestões para conferência humana (padrão: só pendentes; `status=aprovado\|rejeitado\|todas`). Sem autenticação de admin ainda — uso do curador |
@@ -176,6 +237,8 @@ Em todos os casos, **nunca** suba o arquivo `.env` nem o `.db` — eles estão n
 | GET | `/api/bairros/limite?uf=XX&cidade=...&bairro=...` | Polígono do limite do bairro (OpenStreetMap, cache 30 dias). 200 `{ geojson: { type: 'Polygon' \| 'MultiPolygon', coordinates } }`; sem limite no OSM → **404** `{ code: "limite_nao_encontrado" }` (o PWA desenha um círculo aproximado); fontes externas fora → **502** `{ code: "limite_indisponivel" }` |
 | GET | `/api/push/vapid-public-key` | Chave **pública** VAPID para o PWA criar a inscrição push. Sem VAPID configurado responde **503** `{ code: "push_not_configured" }` |
 | POST | `/api/push/subscribe` | Inscreve o aparelho/navegador para alertas da cidade. Body: `{ subscription: { endpoint, keys: { p256dh, auth } }, uf, cidade, bairro?, lang? }` + identidade (`{ localId }` ou `{ googleSub, idToken }` — Google sem token válido → **401**). 201 na primeira inscrição, 200 ao atualizar. `uf`/`cidade` obrigatórios |
+| POST | `/api/alerts/forecast-check` | Checa a previsão do Open-Meteo e dispara o alerta de temporal forte (ver seção acima). Sem corpo, checa todas as cidades com inscritos; com `{ uf, cidade, lat?, lng? }`, só essa cidade. Com `ALERT_CHECK_SECRET`, exige o header `X-Climabr-Alert-Secret`. Fixture `forecast` no corpo só vale com `ALLOW_FORECAST_FIXTURE=1` ou `NODE_ENV=test` (teste local) |
+| GET | `/api/alerts/forecast?uf=XX&cidade=...` | Últimos alertas de previsão emitidos (até 50; `?limit=` menor). Leitura pública, só uf/cidade/tipo/hora |
 
 ### Tipos de reporte permitidos
 
@@ -197,6 +260,14 @@ Em todos os casos, **nunca** suba o arquivo `.env` nem o `.db` — eles estão n
 - **Substituição:** quando um reporte novo é **confirmado** — "confirmado" = cruzar o **mesmo limiar do push (≥ 3 Confirmo E ≥ 70% de confirmação)**; o primeiro voto Confirmo sozinho NÃO substitui — os reportes ativos mais antigos do **mesmo bairro** (uf+cidade+bairro) e de **tipo diferente** passam a `status = 'substituido'` (`substituido_por` = id do reporte novo) e somem da lista/mapa. Reporte novo do **mesmo tipo** não substitui: apenas reforça o existente — o marcador do bairro agrega os votos por tipo, então continua um só marcador por bairro. Votar num reporte substituído responde **410** `report_substituido`.
 - **Reporte-semente:** o exemplo local do PWA (Temporal, São Paulo/Centro, 12/1) **não foi apagado do código** — ganhou `createdAt` na primeira abertura do app e vale 6h a partir daí; seeds antigos já salvos sem `createdAt` são tratados como expirados (não dá para saber a idade) e somem da lista/mapa. O seed nunca vai para o backend.
 
+### Ranking e selo "Colaborador Verificado" — 09/12
+
+- **"Confirmado" = o mesmo limiar do push e da substituição: ≥ 3 votos Confirmo E ≥ 70% de confirmação.** 1 Confirmo e 0 Fake (100%) NÃO basta — faltam os 3 Confirmo. 3 Confirmo e 2 Fake (60%) também NÃO é.
+- **Selo "Colaborador Verificado": ≥ 5 reportes confirmados** (no app todo, não só numa cidade). O cálculo é feito **no servidor** (nunca confia no cliente) e sai junto com os reportes (`GET /api/reports` → `autor: { nome, confirmados, verificado }`) e com o ranking de colaboradores (`verificado`). O PWA mostra o selo junto ao nome do autor no card do reporte e no ranking.
+- **O ranking é histórico:** conta reportes confirmados de **todos os status** (`ativo`, `expirado`, `substituido`) — a confirmação é um fato histórico; senão o ranking esvaziaria a cada 6h (validade) e a cada substituição. Reportes ocultos pela moderação nunca são confirmados (o limiar exige ≥ 70%, a ocultação exige < 30%), então não entram.
+- **Privacidade — só o nome de exibição:** o ranking e o card mostram o nome do perfil Google (guardado em `users.name` no login) ou o nome do cadastro manual (guardado em `users.name` quando o app o envia junto com o `localId`). Sem nome guardado, mostra um identificador parcial (`Usuário ••••abcd`, últimos 4 caracteres da chave local, ou `Usuário Google ••••abcd`). **Nunca** saem e-mail, `google_sub` completo, `localId` completo ou telefone. Teste: `node scripts/test-ranking.js` (banco de teste em `/tmp`, 101 checks).
+- **PWA:** seção "Ranking" na sidebar, com abas Bairros / Colaboradores e filtro por cidade atual (ou estado) / Geral; textos em PT/EN/ES. Sem backend configurado, a seção não aparece.
+
 ## Variáveis de ambiente
 
 Veja `.env.example`. Apenas placeholders — nenhum valor real vive neste repositório.
@@ -212,3 +283,5 @@ Veja `.env.example`. Apenas placeholders — nenhum valor real vive neste reposi
 | `VAPID_PUBLIC_KEY` | Chave pública VAPID (Web Push). Sem ela (ou sem a privada), o push fica desativado e `GET /api/push/vapid-public-key` responde 503 |
 | `VAPID_PRIVATE_KEY` | Chave privada VAPID — **segredo**: só em variável de ambiente (Render) ou no arquivo local `.vapid-keys.txt`. Nunca no GitHub, no código ou neste README |
 | `VAPID_SUBJECT` | Contato do remetente do push (padrão: `mailto:suporte@climabr.app`) |
+| `ALERT_CHECK_SECRET` | Segredo opcional de `POST /api/alerts/forecast-check` (header `X-Climabr-Alert-Secret`). Sem ele, a rota é aberta — configure em produção quando houver agendador |
+| `ALLOW_FORECAST_FIXTURE` | `1` só para teste local: aceita uma previsão de mentira (`forecast`) no corpo da checagem. Nunca em produção |
