@@ -14,6 +14,21 @@
 #
 # A porta é definida automaticamente pelo Render (variável PORT) — por isso
 # ela NÃO aparece em envVars abaixo. O health check usa /api/health.
+#
+# BANCO DE DADOS: o Blueprint abaixo cria também um PostgreSQL gratuito
+# (`climabr-db`, plano free, 1 GB) e injeta a URL de conexão em DATABASE_URL
+# do serviço web. Com DATABASE_URL configurada, o backend usa o Postgres e
+# os dados sobrevivem a deploys e restarts; sem ela, usaria o SQLite
+# efêmero. Não é preciso criar o banco manualmente — o Blueprint cria.
+# Atenção: o Postgres gratuito do Render expira após 90 dias se não for
+# atualizado para um plano pago (o Render avisa antes); faça backup
+# periódico com `pg_dump` se os dados ficarem importantes.
+
+databases:
+  - name: climabr-db
+    plan: free
+    databaseName: climabr
+    user: climabr
 
 services:
   - type: web
@@ -26,6 +41,10 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: climabr-db
+          property: connectionString
       - key: GOOGLE_OAUTH_CLIENT_ID
         sync: false
       - key: GOOGLE_MAPS_API_KEY
@@ -35,18 +54,22 @@ services:
       - key: BAIRROS_CACHE_DIAS
         value: "30"
 
-    # Disco persistente para o SQLite — DESATIVADO no plano gratuito.
-    #
-    # O Render só permite disco persistente em instâncias PAGAS (a partir de
-    # ~US$ 7/mês). No plano free, o sistema de arquivos é EFÊMERO: a cada
-    # deploy, restart ou migração do serviço, o climabr.db é recriado do zero
-    # e os reportes/votos/usuários salvos são perdidos (o cache de bairros é
-    # reconstruído sozinho na próxima consulta, mas os reportes não voltam).
+    # Persistência: com o Postgres do Blueprint acima (DATABASE_URL), os
+    # dados já sobrevivem a deploys e restarts — disco persistente NÃO é
+    # mais necessário. O bloco abaixo (disco para o SQLite) fica só como
+    # alternativa para quem migrar para um plano pago e preferir SQLite:
+    # o Render só permite disco persistente em instâncias PAGAS (a partir
+    # de ~US$ 7/mês). No plano free, o sistema de arquivos é EFÊMERO: sem
+    # DATABASE_URL, a cada deploy/restart o climabr.db é recriado do zero
+    # e reportes, votos e usuários salvos são perdidos (o cache de bairros
+    # se reconstrói sozinho na próxima consulta, mas os reportes não voltam).
     #
     # Para ativar o disco quando migrar para um plano pago:
     #   1. Troque `plan: free` acima por `plan: starter` (ou superior).
     #   2. Descomente o bloco abaixo.
-    #   3. Troque o valor de DB_PATH acima para /var/data/climabr.db.
+    #   3. Troque o valor de DB_PATH acima para /var/data/climabr.db
+    #      e REMOVA a variável DATABASE_URL (senão o Postgres continua
+    #      sendo usado e o disco fica parado).
     #
     # disk:
     #   name: climabr-data
