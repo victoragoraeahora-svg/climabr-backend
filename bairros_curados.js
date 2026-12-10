@@ -14429,7 +14429,7 @@ const BAIRROS_CURADOS = {
     // Curadoria manual 09/12/2026 (CEP + Prefeitura). NÃO reescrever via JSON.
     "Pirassununga": {
       fonte:
-        "Correios (Busca Postal, 98 áreas; ceps.io; codigo-postal.org) + Prefeitura de Pirassununga (cronograma oficial de coleta de lixo e Decreto 8.430/2023). Auditado em 09/12/2026.",
+        "Correios (Busca Postal, 98 áreas; ceps.io; codigo-postal.org) + Prefeitura de Pirassununga (cronograma oficial de coleta de lixo e Decreto 8.430/2023). Auditado em 09/12/2026. Vila Dainese incluída por relato de morador local (Victor, 09/12/2026) — sem confirmação em fonte oficial até aqui.",
       bairros: [
         "Bairro da Cantareira",
         "Bairro da Raia",
@@ -14520,6 +14520,7 @@ const BAIRROS_CURADOS = {
         "Vila Brasil",
         "Vila Braz",
         "Vila Constituição",
+        "Vila Dainese",
         "Vila dos Cabos e Taifeiros",
         "Vila dos Oficiais",
         "Vila dos Sargentos e Sub Oficiais",

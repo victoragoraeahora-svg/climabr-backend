@@ -18,6 +18,7 @@
  *   POST /api/bairros/sugestoes/:id/rejeitar
  *   POST /api/bairros/curados   (inclui um bairro curado avulso)
  *   GET  /api/bairros/limite?uf=XX&cidade=...&bairro=...
+ *   GET  /api/bairros/detectar?uf=XX&cidade=...&lat=..&lng=..
  *   GET  /api/push/vapid-public-key
  *   POST /api/push/subscribe
  *   POST /api/alerts/forecast-check   (checa a previsão e dispara o alerta
@@ -1313,6 +1314,14 @@ function bairroBaseKey(name) {
   return n;
 }
 
+// Comparação ESTRITA de bairro (v29): mesma chave de bairroBaseKey, sem
+// a tolerância de substring de namesMatch (frouxa demais para CONFIRMAR
+// um bairro — "Gramado" contido em "Parque Gramado" não basta).
+function bairroStrictMatch(a, b) {
+  const ka = bairroBaseKey(a), kb = bairroBaseKey(b);
+  return !!(ka && kb && ka === kb);
+}
+
 // Escolhe o nome canônico de um grupo de variantes do mesmo nome-base:
 // prefere a variante com prefixo (ex.: "Jardim Jabaquara" em vez do
 // "Jabaquara" solto); entre prefixos, segue BAIRRO_PREFIXO_PRIORIDADE;
@@ -1627,6 +1636,54 @@ function geojsonValido(gj) {
   );
 }
 
+// Ponto em anel (ray-casting) e ponto em Polygon/MultiPolygon (v29).
+// Anel: [[lng, lat], ...] (GeoJSON). Respeita buracos (anéis internos).
+// Funções puras — dá para testar em Node sem banco nem rede.
+function pontoEmAnel(lng, lat, ring) {
+  let dentro = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1];
+    const xj = ring[j][0], yj = ring[j][1];
+    if (((yi > lat) !== (yj > lat)) && (lng < ((xj - xi) * (lat - yi)) / (yj - yi) + xi)) dentro = !dentro;
+  }
+  return dentro;
+}
+function pontoEmGeojson(lng, lat, gj) {
+  if (!geojsonValido(gj)) return false;
+  const polys = gj.type === 'Polygon' ? [gj.coordinates] : gj.coordinates;
+  for (const poly of polys) {
+    if (!poly.length) continue;
+    if (!pontoEmAnel(lng, lat, poly[0])) continue;
+    let emBuraco = false;
+    for (let k = 1; k < poly.length; k++) {
+      if (pontoEmAnel(lng, lat, poly[k])) { emBuraco = true; break; }
+    }
+    if (!emBuraco) return true;
+  }
+  return false;
+}
+
+// Limites já em cache de TODA a cidade de uma vez (v29): o endpoint
+// /api/bairros/detectar testa ponto-em-polígono sem uma consulta por
+// bairro (São Paulo tem mais de 1.400 nomes). Só polígonos dentro da
+// validade do cache (LIMITE_CACHE_DIAS).
+async function getCachedLimitesDaCidade(uf, cidade) {
+  const rows = await db.query(
+    'SELECT bairro, geojson, updated_at FROM bairros_limite_cache WHERE LOWER(uf) = LOWER(?) AND LOWER(cidade) = LOWER(?)',
+    [uf, cidade]
+  );
+  const out = [];
+  for (const r of rows || []) {
+    const ageDays = (Date.now() - db.tsMs(r.updated_at)) / 86400000;
+    if (ageDays >= LIMITE_CACHE_DIAS) continue;
+    try {
+      const gj = JSON.parse(r.geojson);
+      if (geojsonValido(gj)) out.push({ bairro: r.bairro, geojson: gj });
+    } catch (e) { /* ignora */ }
+  }
+  return out;
+}
+
 // 1) Nominatim: busca "<bairro>, <cidade>, <uf>, Brasil" com polígono.
 async function fetchLimiteViaNominatim(bairro, cidade, uf) {
   const url = `${NOMINATIM_URL}?${new URLSearchParams({
@@ -1778,6 +1835,7 @@ app.get('/', (req, res) => {
     'POST /api/bairros/sugestoes/:id/aprovar',
     'POST /api/bairros/curados',
     'GET /api/bairros/limite',
+    'GET /api/bairros/detectar',
     'GET /api/push/vapid-public-key',
     'POST /api/push/subscribe',
     'POST /api/alerts/forecast-check',
@@ -2487,6 +2545,100 @@ app.get('/api/bairros/limite', async (req, res) => {
       error: 'Não foi possível consultar o limite do bairro agora. Tente novamente mais tarde.',
       code: 'limite_indisponivel',
     });
+  }
+});
+
+
+// ---------------------------------------------------------------------------
+// Detecção de bairro por coordenada (v29) — segunda opinião do PWA.
+// GET /api/bairros/detectar?uf=SP&cidade=Pirassununga&lat=-21.99&lng=-47.43
+// Sem chave e sem "bairro mais próximo": só confirma o que bate de verdade.
+//   (a) lista da cidade (cache OSM + aprovados/curados, como /api/bairros);
+//   (b) UM reverse Nominatim (timeout 8 s): se o suburb/neighbourhood
+//       bater (comparação ESTRITA) com um nome da lista → confirmed
+//       (fonte 'nominatim'); se o reverse trouxer OUTRA cidade/UF →
+//       'fora_da_cidade' com cidadeEncontrada;
+//   (c) ponto-em-polígono SÓ com limites já em cache (nunca chama
+//       Nominatim/Overpass por bairro aqui): exatamente um bairro contendo
+//       o ponto → confirmed (fonte 'limite'); mais de um → 'ambiguous';
+//   (d) senão → 'unknown' (bairro null). Nunca devolve "primeiro da lista".
+// ---------------------------------------------------------------------------
+app.get('/api/bairros/detectar', async (req, res) => {
+  const { uf, cidade, lat, lng } = req.query;
+  if (!uf || !cidade || lat === undefined || lng === undefined) {
+    return res.status(400).json({ error: 'Informe uf, cidade, lat e lng. Ex.: /api/bairros/detectar?uf=SP&cidade=Pirassununga&lat=-21.99&lng=-47.43' });
+  }
+  const latNum = Number(lat), lngNum = Number(lng);
+  if (!Number.isFinite(latNum) || !Number.isFinite(lngNum) || latNum < -90 || latNum > 90 || lngNum < -180 || lngNum > 180) {
+    return res.status(400).json({ error: 'lat/lng inválidos.' });
+  }
+  const ufNorm = String(uf).toUpperCase().slice(0, 2);
+  const cidadeNorm = String(cidade).trim();
+  try {
+    let bairrosOsm = [];
+    try {
+      const cached = await getCachedBairros(ufNorm, cidadeNorm);
+      if (cached) bairrosOsm = cached.bairros || [];
+    } catch (e) { /* sem cache: segue só com aprovados/curados */ }
+    const lista = await montarListaBairros(ufNorm, cidadeNorm, bairrosOsm);
+    const nomes = lista.bairros || [];
+
+    // (b) UM reverse Nominatim do ponto.
+    let rev = null;
+    try {
+      const url = `${NOMINATIM_REVERSE_URL}?${new URLSearchParams({
+        format: 'json',
+        addressdetails: '1',
+        zoom: '18',
+        lat: String(latNum),
+        lon: String(lngNum),
+      })}`;
+      const r = await fetch(url, {
+        headers: { 'User-Agent': USER_AGENT },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (r.ok) {
+        const data = await r.json();
+        rev = (data && data.address) || null;
+      }
+    } catch (e) { rev = null; }
+    if (rev) {
+      const cidadeRev = rev.city || rev.town || rev.municipality || rev.village || rev.county || null;
+      let ufRev = null;
+      if (rev['ISO3166-2-lvl4']) {
+        const parts = String(rev['ISO3166-2-lvl4']).split('-');
+        if (parts.length === 2) ufRev = parts[1].toUpperCase();
+      } else if (rev.state) {
+        ufRev = ESTADO_PARA_UF[norm(rev.state)] || null;
+      }
+      if ((cidadeRev && !namesMatch(cidadeRev, cidadeNorm)) || (ufRev && ufRev !== ufNorm)) {
+        return res.json({ uf: ufNorm, cidade: cidadeNorm, bairro: null, status: 'fora_da_cidade', cidadeEncontrada: cidadeRev, ufEncontrada: ufRev, fonte: 'nominatim' });
+      }
+      const bairroRev = rev.suburb || rev.neighbourhood || rev.quarter || rev.residential || rev.city_district || null;
+      if (bairroRev) {
+        const hit = nomes.find((nome) => bairroStrictMatch(bairroRev, nome));
+        if (hit) {
+          return res.json({ uf: ufNorm, cidade: cidadeNorm, bairro: hit, status: 'confirmed', fonte: 'nominatim' });
+        }
+      }
+    }
+
+    // (c) Ponto-em-polígono só com limites já em cache.
+    const limites = await getCachedLimitesDaCidade(ufNorm, cidadeNorm);
+    const contendo = [];
+    for (const lim of limites) {
+      if (pontoEmGeojson(lngNum, latNum, lim.geojson)) contendo.push(lim.bairro);
+    }
+    if (contendo.length === 1) {
+      return res.json({ uf: ufNorm, cidade: cidadeNorm, bairro: contendo[0], status: 'confirmed', fonte: 'limite' });
+    }
+    if (contendo.length > 1) {
+      return res.json({ uf: ufNorm, cidade: cidadeNorm, bairro: null, status: 'ambiguous', candidatos: contendo, fonte: 'limite' });
+    }
+    return res.json({ uf: ufNorm, cidade: cidadeNorm, bairro: null, status: 'unknown', fonte: null });
+  } catch (err) {
+    console.warn('[detectar] falha:', err.message);
+    return res.status(502).json({ uf: ufNorm, cidade: cidadeNorm, bairro: null, status: 'unknown', error: 'Não foi possível detectar o bairro agora.' });
   }
 });
 

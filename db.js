@@ -438,7 +438,11 @@ async function init() {
     // colunas novas — adiciona sem apagar nada (migração leve, idempotente).
     const cols = sqliteDb.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
     if (!cols.includes('local_key')) {
-      sqliteDb.exec('ALTER TABLE users ADD COLUMN local_key TEXT UNIQUE');
+      // SQLite não permite UNIQUE no ADD COLUMN (erro "Cannot add a UNIQUE
+      // column" e o servidor nem subia com bancos antigos): adiciona a
+      // coluna sem a restrição e cria o índice único separado (v29).
+      sqliteDb.exec('ALTER TABLE users ADD COLUMN local_key TEXT');
+      sqliteDb.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_local_key ON users(local_key)');
     }
     const repCols = sqliteDb.prepare('PRAGMA table_info(reports)').all().map((c) => c.name);
     if (!repCols.includes('bairro_custom')) {
