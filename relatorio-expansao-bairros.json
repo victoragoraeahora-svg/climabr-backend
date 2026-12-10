@@ -1,0 +1,3079 @@
+{
+  "geradoEm": "2026-12-09T23:39:37.350Z",
+  "arquivosEntrada": [
+    "/tmp/capitais_bairros.json",
+    "/tmp/sp_bairros.json"
+  ],
+  "fontesConsultadas": [
+    "codigo-postal.org — https://codigo-postal.org/pt-br/brasil/ (lista de bairros por cidade, fonte principal)",
+    "buscaceps.com.br — https://buscaceps.com.br/ (cidades sem lista no codigo-postal.org; e Palmas, Santa Rita e Mossoro, onde tem mais bairros)",
+    "pt.wikipedia.org/wiki/Lista_de_bairros_do_Rio_de_Janeiro_(cidade) — cruzamento da lista oficial de 165 bairros do Rio de Janeiro",
+    "ceps.io — verificacao pontual de Ponta Grossa/PR",
+    "IBGE Censo 2022 (via Wikipedia, Lista de municipios do Brasil por populacao 2022) — ranking das 3 maiores cidades nao-capitais por estado; em PE a 3a e Petrolina (386.791), nao Caruaru (378.048)",
+    "codigo-postal.org — https://codigo-postal.org/pt-br/brasil/sp/<cidade>/ (40 cidades; contagem de bairros conferida: extraído = anunciado em todas)",
+    "ruacep.com.br — https://www.ruacep.com.br/sp/porto-ferreira/bairros/ (74 bairros) e https://www.ruacep.com.br/sp/aguai/bairros/ (61 bairros)",
+    "buscaceps.com.br — https://buscaceps.com.br/sp/<cidade>/bairros (Descalvado 12, Santa Rita do Passa Quatro 6, Tambaú 13, Vinhedo 21; Porto Ferreira 80 e Aguaí 65 usados só para confronto)",
+    "Wikipedia — https://pt.wikipedia.org/wiki/Lista_de_bairros_de_Vinhedo (56 loteamentos/bairros)",
+    "Prefeitura de Porto Ferreira — lista de referenciamento por bairros (ecrie.com.br, PDF da Secretaria de Desenvolvimento Social e Cidadania) — confronto",
+    "Prefeitura de Vinhedo — Operação Vinhedo Cidade Limpa (vinhedo.sp.gov.br) — confronto de nomes",
+    "reeleito.com.br — eleição 2020 em Descalvado, bairros dos locais de votação (cadastro TSE) — só para duvidosos",
+    "cep.guiamais.com.br — https://cep.guiamais.com.br/sp/<cidade>/bairros — confronto (Vinhedo: 14 bairros com faixa de CEP)",
+    "querobolsa.com.br — escolas em Santa Rita do Passa Quatro (bairros citados) — só para duvidosos",
+    "cacavazamentoemsaopaulo.app.br — bairros de Descalvado — só para duvidosos (fonte fraca)"
+  ],
+  "cidadesSemFonte": [],
+  "cidades": [
+    {
+      "uf": "AC",
+      "cidade": "Cruzeiro do Sul",
+      "fonte": "buscaceps.com.br",
+      "bruto": 2,
+      "brutoUnicos": 2,
+      "aposLimpeza": 1,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Comunidade Santa Luzia"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": [],
+      "semListaCurada": "menos de 3 bairros após limpeza (1) — fica só com Centro único"
+    },
+    {
+      "uf": "AC",
+      "cidade": "Rio Branco",
+      "fonte": "codigo-postal.org",
+      "bruto": 162,
+      "brutoUnicos": 162,
+      "aposLimpeza": 144,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 14,
+      "duvidososExcluidosNomes": [
+        "Abraão Alab",
+        "Abrahão Alab",
+        "Distrito Industrial",
+        "Loteamento dos Engenheiros",
+        "Loteamento Ipanema",
+        "Loteamento Isaura Parente",
+        "Loteamento Jaguar",
+        "Loteamento Jardim São Francisco",
+        "Loteamento Joafra",
+        "Loteamento Novo Horizonte",
+        "Loteamento Santa Helena",
+        "Loteamento Santa Luzia",
+        "Loteamento Santo Afonso",
+        "Loteamento Vila Maria"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "AC",
+      "cidade": "Sena Madureira",
+      "fonte": "buscaceps.com.br",
+      "bruto": 1,
+      "brutoUnicos": 1,
+      "aposLimpeza": 1,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": [],
+      "semListaCurada": "menos de 3 bairros após limpeza (1) — fica só com Centro único"
+    },
+    {
+      "uf": "AC",
+      "cidade": "Tarauacá",
+      "fonte": "buscaceps.com.br",
+      "bruto": 1,
+      "brutoUnicos": 1,
+      "aposLimpeza": 1,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": [],
+      "semListaCurada": "menos de 3 bairros após limpeza (1) — fica só com Centro único"
+    },
+    {
+      "uf": "AL",
+      "cidade": "Arapiraca",
+      "fonte": "codigo-postal.org",
+      "bruto": 71,
+      "brutoUnicos": 71,
+      "aposLimpeza": 70,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "AL",
+      "cidade": "Maceió",
+      "fonte": "codigo-postal.org",
+      "bruto": 52,
+      "brutoUnicos": 52,
+      "aposLimpeza": 50,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "AL",
+      "cidade": "Palmeira dos Índios",
+      "fonte": "codigo-postal.org",
+      "bruto": 35,
+      "brutoUnicos": 35,
+      "aposLimpeza": 34,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "AL",
+      "cidade": "Rio Largo",
+      "fonte": "buscaceps.com.br",
+      "bruto": 2,
+      "brutoUnicos": 2,
+      "aposLimpeza": 1,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Tabuleiro do Pinto"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": [],
+      "semListaCurada": "menos de 3 bairros após limpeza (1) — fica só com Centro único"
+    },
+    {
+      "uf": "AM",
+      "cidade": "Itacoatiara",
+      "fonte": "codigo-postal.org",
+      "bruto": 27,
+      "brutoUnicos": 27,
+      "aposLimpeza": 25,
+      "excluidos": {
+        "area_rural": 1,
+        "fragmento_preposicao": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "AM",
+      "cidade": "Manacapuru",
+      "fonte": "codigo-postal.org",
+      "bruto": 17,
+      "brutoUnicos": 17,
+      "aposLimpeza": 16,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "AM",
+      "cidade": "Manaus",
+      "fonte": "codigo-postal.org",
+      "bruto": 68,
+      "brutoUnicos": 68,
+      "aposLimpeza": 63,
+      "excluidos": {
+        "area_rural": 1,
+        "fragmento_preposicao": 1
+      },
+      "duvidososExcluidosOcorrencias": 3,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial",
+        "Distrito Industrial I",
+        "Distrito Industrial II"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "AM",
+      "cidade": "Parintins",
+      "fonte": "codigo-postal.org",
+      "bruto": 30,
+      "brutoUnicos": 30,
+      "aposLimpeza": 28,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "AP",
+      "cidade": "Laranjal do Jari",
+      "fonte": "buscaceps.com.br",
+      "bruto": 1,
+      "brutoUnicos": 1,
+      "aposLimpeza": 0,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Agreste"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": [],
+      "semListaCurada": "menos de 3 bairros após limpeza (0) — fica só com Centro único"
+    },
+    {
+      "uf": "AP",
+      "cidade": "Macapá",
+      "fonte": "codigo-postal.org",
+      "bruto": 55,
+      "brutoUnicos": 55,
+      "aposLimpeza": 54,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Loteamento Açaí"
+      ],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Muruci (Fazendinha) -> Muruci"
+      ]
+    },
+    {
+      "uf": "AP",
+      "cidade": "Oiapoque",
+      "fonte": "buscaceps.com.br",
+      "bruto": 1,
+      "brutoUnicos": 1,
+      "aposLimpeza": 1,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": [],
+      "semListaCurada": "menos de 3 bairros após limpeza (1) — fica só com Centro único"
+    },
+    {
+      "uf": "AP",
+      "cidade": "Santana",
+      "fonte": "codigo-postal.org",
+      "bruto": 17,
+      "brutoUnicos": 17,
+      "aposLimpeza": 16,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "BA",
+      "cidade": "Camaçari",
+      "fonte": "codigo-postal.org",
+      "bruto": 100,
+      "brutoUnicos": 100,
+      "aposLimpeza": 92,
+      "excluidos": {
+        "area_rural": 1,
+        "gleba_nao_bairro": 5
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Loteamento Montenegro"
+      ],
+      "qualificadoresRemovidos": 30,
+      "exemplosQualificadores": [
+        "Alphaville (Abrantes) -> Alphaville",
+        "Areias (Abrantes) -> Areias",
+        "Arembepe (Abrantes) -> Arembepe",
+        "Barra do Jacuípe (Monte Gordo) -> Barra do Jacuípe",
+        "Barra do Pojuca (Monte Gordo) -> Barra do Pojuca",
+        "Boa Esperança (Monte Gordo) -> Boa Esperança",
+        "Boa União (Abrantes) -> Boa União",
+        "Busca Vida (Abrantes) -> Busca Vida",
+        "Cachoeirinha (Abrantes) -> Cachoeirinha",
+        "Cajazeiras de Abrantes (Abrantes) -> Cajazeiras de Abrantes",
+        "Cascalheira (Abrantes) -> Cascalheira",
+        "Catu de Abrantes (Abrantes) -> Catu de Abrantes"
+      ]
+    },
+    {
+      "uf": "BA",
+      "cidade": "Feira de Santana",
+      "fonte": "codigo-postal.org",
+      "bruto": 93,
+      "brutoUnicos": 93,
+      "aposLimpeza": 86,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Subaé (Tanquinho) -> Subaé"
+      ]
+    },
+    {
+      "uf": "BA",
+      "cidade": "Salvador",
+      "fonte": "codigo-postal.org",
+      "bruto": 201,
+      "brutoUnicos": 201,
+      "aposLimpeza": 198,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 21,
+      "exemplosQualificadores": [
+        "Alto do Cruzeiro (Ilha de Bom Jesus dos Passos) -> Alto do Cruzeiro",
+        "Armenda (Ilha de Maré) -> Armenda",
+        "Bananeiras (Ilha de Maré) -> Bananeiras",
+        "Botelho (Ilha de Maré) -> Botelho",
+        "Comendador Neiva (Ilha de Bom Jesus dos Passos) -> Comendador Neiva",
+        "Costa de Fora (Ilha dos Frades) -> Costa de Fora",
+        "Engenho de Maré (Ilha de Maré) -> Engenho de Maré",
+        "Fonte Nova (Ilha de Bom Jesus dos Passos) -> Fonte Nova",
+        "Itamoabo (Ilha de Maré) -> Itamoabo",
+        "Largo do Tanque (Ilha de Bom Jesus dos Passos) -> Largo do Tanque",
+        "Maracanã (Ilha de Maré) -> Maracanã",
+        "Martelo (Ilha de Maré) -> Martelo"
+      ]
+    },
+    {
+      "uf": "BA",
+      "cidade": "Vitória da Conquista",
+      "fonte": "codigo-postal.org",
+      "bruto": 42,
+      "brutoUnicos": 42,
+      "aposLimpeza": 39,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "CE",
+      "cidade": "Caucaia",
+      "fonte": "codigo-postal.org",
+      "bruto": 65,
+      "brutoUnicos": 65,
+      "aposLimpeza": 56,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 12,
+      "exemplosQualificadores": [
+        "Araturi (Jurema) -> Araturi",
+        "Arianópolis (Jurema) -> Arianópolis",
+        "Marechal Rondon (Jurema) -> Marechal Rondon",
+        "Nova Metrópole (Jurema) -> Nova Metrópole",
+        "Parque Albano (Jurema) -> Parque Albano",
+        "Parque das Nações (Jurema) -> Parque das Nações",
+        "Parque Guadalajara (Jurema) -> Parque Guadalajara",
+        "Parque Potira (Jurema) -> Parque Potira",
+        "São Miguel (Jurema) -> São Miguel",
+        "Tabapuá Brasília II (Jurema) -> Tabapuá Brasília II",
+        "Toco (Jurema) -> Toco",
+        "Urucutuba (Jurema) -> Urucutuba"
+      ]
+    },
+    {
+      "uf": "CE",
+      "cidade": "Fortaleza",
+      "fonte": "codigo-postal.org",
+      "bruto": 131,
+      "brutoUnicos": 131,
+      "aposLimpeza": 128,
+      "excluidos": {
+        "fragmento_preposicao": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "CE",
+      "cidade": "Juazeiro do Norte",
+      "fonte": "codigo-postal.org",
+      "bruto": 44,
+      "brutoUnicos": 44,
+      "aposLimpeza": 42,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "CE",
+      "cidade": "Maracanaú",
+      "fonte": "codigo-postal.org",
+      "bruto": 42,
+      "brutoUnicos": 42,
+      "aposLimpeza": 38,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial I",
+        "Distrito Industrial III"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "DF",
+      "cidade": "Brasília",
+      "fonte": "codigo-postal.org",
+      "bruto": 249,
+      "brutoUnicos": 249,
+      "aposLimpeza": 211,
+      "excluidos": {
+        "area_rural": 8
+      },
+      "duvidososExcluidosOcorrencias": 7,
+      "duvidososExcluidosNomes": [
+        "Área Rural da Vila Estrutural",
+        "Área Rural do Gama",
+        "Área Rural do Lago Norte",
+        "Área Rural do Paranoá",
+        "Área Rural do Recanto das Emas",
+        "Zona de Dinamização (Santa Maria)",
+        "Zona Industrial (Guará)"
+      ],
+      "qualificadoresRemovidos": 188,
+      "exemplosQualificadores": [
+        "Alto da Boa Vista (Sobradinho) -> Alto da Boa Vista",
+        "Arapoanga (Planaltina) -> Arapoanga",
+        "Área Alfa (Santa Maria) -> Área Alfa",
+        "Área de Desenvolvimento Econômico (Águas Claras) -> Área de Desenvolvimento Econômico",
+        "Área de Desenvolvimento Econômico (Ceilândia) -> Área de Desenvolvimento Econômico",
+        "Área de Desenvolvimento Econômico (Núcleo Bandeirante) -> Área de Desenvolvimento Econômico",
+        "Área Universitária (Planaltina) -> Área Universitária",
+        "Areal (Águas Claras) -> Areal",
+        "Bela Vista (São Sebastião) -> Bela Vista",
+        "Bonsucesso (São Sebastião) -> Bonsucesso",
+        "Ceilândia Centro (Ceilândia) -> Ceilândia Centro",
+        "Ceilândia Norte (Ceilândia) -> Ceilândia Norte"
+      ]
+    },
+    {
+      "uf": "ES",
+      "cidade": "Cariacica",
+      "fonte": "codigo-postal.org",
+      "bruto": 133,
+      "brutoUnicos": 133,
+      "aposLimpeza": 128,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Loteamento Alto Lage"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "ES",
+      "cidade": "Serra",
+      "fonte": "codigo-postal.org",
+      "bruto": 160,
+      "brutoUnicos": 160,
+      "aposLimpeza": 153,
+      "excluidos": {
+        "area_rural": 1,
+        "fragmento_preposicao": 2
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "ES",
+      "cidade": "Vila Velha",
+      "fonte": "codigo-postal.org",
+      "bruto": 119,
+      "brutoUnicos": 119,
+      "aposLimpeza": 116,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "ES",
+      "cidade": "Vitória",
+      "fonte": "codigo-postal.org",
+      "bruto": 95,
+      "brutoUnicos": 95,
+      "aposLimpeza": 89,
+      "excluidos": {
+        "fragmento_preposicao": 5
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "GO",
+      "cidade": "Anápolis",
+      "fonte": "codigo-postal.org",
+      "bruto": 297,
+      "brutoUnicos": 297,
+      "aposLimpeza": 276,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 9,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional Esperança II",
+        "Conjunto Habitacional Filostro Machado Carneiro",
+        "Conjunto Habitacional Vila União",
+        "Distrito Agroindustrial de Anápolis",
+        "Loteamento Guanabara",
+        "Loteamento Novo Jundiaí",
+        "Loteamento Residencial América",
+        "Loteamento Residencial Verona",
+        "Loteamento Residencial Victor Braga"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "GO",
+      "cidade": "Aparecida de Goiânia",
+      "fonte": "codigo-postal.org",
+      "bruto": 273,
+      "brutoUnicos": 273,
+      "aposLimpeza": 265,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 4,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional Madre Germana - 1ª Etapa",
+        "Conjunto Habitacional Madre Germana - 2ª Etapa",
+        "Distrito Agro-Industrial",
+        "Distrito Agroindustrial de Aparecida de Goiânia"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "GO",
+      "cidade": "Goiânia",
+      "fonte": "codigo-postal.org",
+      "bruto": 753,
+      "brutoUnicos": 753,
+      "aposLimpeza": 717,
+      "excluidos": {
+        "area_rural": 1,
+        "fragmento_preposicao": 1
+      },
+      "duvidososExcluidosOcorrencias": 23,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional Baliza",
+        "Conjunto Habitacional Madre Germana II",
+        "Distrito Vila Rica",
+        "Loteamento Alphaville Residencial",
+        "Loteamento Areião I",
+        "Loteamento Aruanã Park",
+        "Loteamento Celina Park",
+        "Loteamento Estâncias Vista Alegre",
+        "Loteamento Grande Retiro",
+        "Loteamento Granjas Brasil",
+        "Loteamento Mansões Goianas",
+        "Loteamento Mansões Pereira",
+        "Loteamento Morada do Sol",
+        "Loteamento Morada dos Sonhos",
+        "Loteamento Portal do Sol I",
+        "Loteamento Portal do Sol II",
+        "Loteamento Quinta do Rio Dourados",
+        "Loteamento Santa Terezinha",
+        "Loteamento Shangry-Lá",
+        "Loteamento Tropical Verde",
+        "Loteamento Tropical Ville",
+        "Loteamento Tupinambá dos Reis",
+        "Loteamento Vale Verde"
+      ],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Parque das Paineiras (1,2,3 e 4 Etapa) -> Parque das Paineiras"
+      ]
+    },
+    {
+      "uf": "GO",
+      "cidade": "Rio Verde",
+      "fonte": "codigo-postal.org",
+      "bruto": 152,
+      "brutoUnicos": 152,
+      "aposLimpeza": 147,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 4,
+      "duvidososExcluidosNomes": [
+        "Distrito Agroindustrial de Rio Verde I - DARV I",
+        "Distrito Agroindustrial de Rio Verde II - DARV II",
+        "Loteamento Gameleira",
+        "Loteamento Reserva do Parque"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MA",
+      "cidade": "Imperatriz",
+      "fonte": "codigo-postal.org",
+      "bruto": 39,
+      "brutoUnicos": 39,
+      "aposLimpeza": 39,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MA",
+      "cidade": "São José de Ribamar",
+      "fonte": "buscaceps.com.br",
+      "bruto": 75,
+      "brutoUnicos": 75,
+      "aposLimpeza": 74,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MA",
+      "cidade": "São Luís",
+      "fonte": "codigo-postal.org",
+      "bruto": 147,
+      "brutoUnicos": 147,
+      "aposLimpeza": 144,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MA",
+      "cidade": "Timon",
+      "fonte": "codigo-postal.org",
+      "bruto": 34,
+      "brutoUnicos": 34,
+      "aposLimpeza": 33,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Loteamento Boa Vista"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MG",
+      "cidade": "Belo Horizonte",
+      "fonte": "codigo-postal.org",
+      "bruto": 496,
+      "brutoUnicos": 496,
+      "aposLimpeza": 425,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 9,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional Vale do Jatobá",
+        "Distrito Industrial (Vale do Jatobá)",
+        "Distrito Industrial do Jatobá (Barreiro)",
+        "Distrito Industrial do Jatobá (Camilo Torres)",
+        "Distrito Industrial do Jatobá (Eliana Silva)",
+        "Distrito Industrial do Jatobá (Irmã Doroty)",
+        "Distrito Industrial do Jatobá (Nelson Mandela)",
+        "Distrito Industrial do Jatobá (Paulo Freire)"
+      ],
+      "qualificadoresRemovidos": 91,
+      "exemplosQualificadores": [
+        "Águas Claras (Barreiro) -> Águas Claras",
+        "Átila de Paiva (Barreiro) -> Átila de Paiva",
+        "Bandeirantes (Pampulha) -> Bandeirantes",
+        "Bernadete (Barreiro) -> Bernadete",
+        "Bonsucesso (Barreiro) -> Bonsucesso",
+        "Brasil Industrial (Barreiro) -> Brasil Industrial",
+        "Capitão Eduardo (Bairro Montes Claros) -> Capitão Eduardo",
+        "Cardoso (Barreiro) -> Cardoso",
+        "Castanheira (Barreiro) -> Castanheira",
+        "CDI Jatobá (Barreiro) -> CDI Jatobá",
+        "Conjunto Ademar Maldonado (Barreiro) -> Conjunto Ademar Maldonado",
+        "Conjunto Bonsucesso (Barreiro) -> Conjunto Bonsucesso"
+      ]
+    },
+    {
+      "uf": "MG",
+      "cidade": "Contagem",
+      "fonte": "codigo-postal.org",
+      "bruto": 205,
+      "brutoUnicos": 205,
+      "aposLimpeza": 190,
+      "excluidos": {
+        "area_rural": 1,
+        "fragmento_preposicao": 1
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional Nova Pampulha",
+        "Distrito Industrial Doutor Hélio Pentagna Guimarães"
+      ],
+      "qualificadoresRemovidos": 2,
+      "exemplosQualificadores": [
+        "Capim Rasteiro (Chácaras Campo Alegre) -> Capim Rasteiro",
+        "Kennedy (Ceasa) -> Kennedy"
+      ]
+    },
+    {
+      "uf": "MG",
+      "cidade": "Juiz de Fora",
+      "fonte": "codigo-postal.org",
+      "bruto": 186,
+      "brutoUnicos": 186,
+      "aposLimpeza": 182,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial",
+        "Loteamento Amazônia (Francisco Bernardino)"
+      ],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Loteamento Amazônia (Francisco Bernardino) -> Loteamento Amazônia"
+      ]
+    },
+    {
+      "uf": "MG",
+      "cidade": "Uberlândia",
+      "fonte": "codigo-postal.org",
+      "bruto": 144,
+      "brutoUnicos": 144,
+      "aposLimpeza": 132,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 10,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial",
+        "Loteamento Centro Empresarial Leste I",
+        "Loteamento Centro Empresarial Leste II",
+        "Loteamento Centro Empresarial Leste III",
+        "Loteamento CRT Centro Empresarial",
+        "Loteamento Integração",
+        "Loteamento Monte Hebron",
+        "Loteamento Portal do Vale II",
+        "Loteamento Residencial Pequis",
+        "Loteamento Vale dos Vinhedos"
+      ],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Jardim dos Gravatás (Jockey Camping) -> Jardim dos Gravatás"
+      ]
+    },
+    {
+      "uf": "MS",
+      "cidade": "Campo Grande",
+      "fonte": "codigo-postal.org",
+      "bruto": 410,
+      "brutoUnicos": 410,
+      "aposLimpeza": 376,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 25,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional Estrela D'Alva I",
+        "Conjunto Habitacional Estrela D'Alva II",
+        "Conjunto Habitacional Estrela D'Alva III",
+        "Conjunto Habitacional Jardim Talismã",
+        "Conjunto Habitacional Nascente Segredo",
+        "Loteamento Alto da Boa Vista",
+        "Loteamento Bela Laguna",
+        "Loteamento Bosque da Esperança",
+        "Loteamento Costa Verde",
+        "Loteamento Cristo Redentor",
+        "Loteamento Dona Dedé",
+        "Loteamento Itaparica",
+        "Loteamento Jardim das Cassias",
+        "Loteamento José Prates",
+        "Loteamento Marçal de Souza",
+        "Loteamento Novo Dia",
+        "Loteamento Papa João Paulo II",
+        "Loteamento Paravá",
+        "Loteamento Paulo VI",
+        "Loteamento Pólo Empresarial Sul",
+        "Loteamento Portobello",
+        "Loteamento Praia da Urca",
+        "Loteamento Rancho Alegre II",
+        "Loteamento Tarcila do Amaral",
+        "Loteamento Vespasiano Martins"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MS",
+      "cidade": "Corumbá",
+      "fonte": "codigo-postal.org",
+      "bruto": 22,
+      "brutoUnicos": 22,
+      "aposLimpeza": 21,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MS",
+      "cidade": "Dourados",
+      "fonte": "codigo-postal.org",
+      "bruto": 154,
+      "brutoUnicos": 154,
+      "aposLimpeza": 149,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 4,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional Izidro Pedroso",
+        "Conjunto Habitacional Terra Roxa",
+        "Loteamento Flor de Lis",
+        "Loteamento Pousada dos Pássaros"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MS",
+      "cidade": "Três Lagoas",
+      "fonte": "codigo-postal.org",
+      "bruto": 99,
+      "brutoUnicos": 99,
+      "aposLimpeza": 94,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 3,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional Imperial",
+        "Distrito Industrial II",
+        "Distrito Industrial Varginha"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MT",
+      "cidade": "Cuiabá",
+      "fonte": "codigo-postal.org",
+      "bruto": 185,
+      "brutoUnicos": 185,
+      "aposLimpeza": 177,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 5,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial",
+        "Loteamento Belita Costa Marques",
+        "Loteamento Jardim das Aroeiras",
+        "Loteamento Residencial Jamil Boutros Nadaf",
+        "Loteamento Salvador Costa Marques"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MT",
+      "cidade": "Rondonópolis",
+      "fonte": "codigo-postal.org",
+      "bruto": 272,
+      "brutoUnicos": 272,
+      "aposLimpeza": 231,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 37,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional Cidade de Deus",
+        "Conjunto Habitacional Lúcia Maggi",
+        "Distrito Industrial",
+        "Distrito Industrial Augusto Bortoli Razia",
+        "Loteamento Alves",
+        "Loteamento Cellos",
+        "Loteamento Cellos II",
+        "Loteamento Chácaras Pica-pau",
+        "Loteamento Esplanada",
+        "Loteamento Jacob",
+        "Loteamento Jambalaia I",
+        "Loteamento Jambalaia II",
+        "Loteamento João de Barro",
+        "Loteamento Kennedy",
+        "Loteamento Monte Líbano",
+        "Loteamento Nossa Senhora Aparecida",
+        "Loteamento Nossa Senhora do Amparo",
+        "Loteamento Olivina",
+        "Loteamento Padre Ezequiel Ramim",
+        "Loteamento Padre João Bosco Burnier",
+        "Loteamento Parque das Rosas",
+        "Loteamento Parque dos Lírios",
+        "Loteamento Pedra 90",
+        "Loteamento Quitéria Teruel Lopes",
+        "Loteamento Recanto do Parque",
+        "Loteamento Residencial Alfredo de Castro Araújo",
+        "Loteamento Residencial Altamirando",
+        "Loteamento Residencial Dom Osório Stoffel",
+        "Loteamento Residencial Juscelino Ferreira de Farias",
+        "Loteamento Residencial Maria José Fernandes de Souza",
+        "Loteamento Residencial Três Américas",
+        "Loteamento Santa Esther",
+        "Loteamento Santa Laura",
+        "Loteamento Santos Dumont",
+        "Loteamento Sítios de Recreio São Rosalvo",
+        "Loteamento Vila Valéria Cristina",
+        "Loteamento Zé Sobrinho"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MT",
+      "cidade": "Sinop",
+      "fonte": "codigo-postal.org",
+      "bruto": 149,
+      "brutoUnicos": 149,
+      "aposLimpeza": 132,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 15,
+      "duvidososExcluidosNomes": [
+        "Comunidade Betel",
+        "Comunidade Campo Verde",
+        "Distrito Industrial",
+        "Loteamento Alto da Glória",
+        "Loteamento Bom Jardim",
+        "Loteamento Cidade Alta",
+        "Loteamento Empresarial Sul",
+        "Loteamento Florais da Amazônia",
+        "Loteamento Jardim Bella Morada",
+        "Loteamento Jardim Goiabeiras",
+        "Loteamento Menino Jesus I",
+        "Loteamento Menino Jesus II",
+        "Loteamento Residencial Santa Cecília",
+        "Loteamento Umuarama II",
+        "Loteamento Village"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "MT",
+      "cidade": "Várzea Grande",
+      "fonte": "codigo-postal.org",
+      "bruto": 111,
+      "brutoUnicos": 111,
+      "aposLimpeza": 106,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PA",
+      "cidade": "Ananindeua",
+      "fonte": "codigo-postal.org",
+      "bruto": 20,
+      "brutoUnicos": 20,
+      "aposLimpeza": 18,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Quarenta Horas (Coqueiro) -> Quarenta Horas"
+      ]
+    },
+    {
+      "uf": "PA",
+      "cidade": "Belém",
+      "fonte": "codigo-postal.org",
+      "bruto": 71,
+      "brutoUnicos": 71,
+      "aposLimpeza": 70,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 33,
+      "exemplosQualificadores": [
+        "Aeroporto (Mosqueiro) -> Aeroporto",
+        "Água Boa (Outeiro) -> Água Boa",
+        "Águas Negras (Icoaraci) -> Águas Negras",
+        "Agulha (Icoaraci) -> Agulha",
+        "Ariramba (Mosqueiro) -> Ariramba",
+        "Baía do Sol (Mosqueiro) -> Baía do Sol",
+        "Bonfim (Mosqueiro) -> Bonfim",
+        "Brasília (Outeiro) -> Brasília",
+        "Campina de Icoaraci (Icoaraci) -> Campina de Icoaraci",
+        "Carananduba (Mosqueiro) -> Carananduba",
+        "Caruara (Mosqueiro) -> Caruara",
+        "Chapéu Virado (Mosqueiro) -> Chapéu Virado"
+      ]
+    },
+    {
+      "uf": "PA",
+      "cidade": "Marabá",
+      "fonte": "codigo-postal.org",
+      "bruto": 27,
+      "brutoUnicos": 27,
+      "aposLimpeza": 25,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Loteamento Novo Progresso"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PA",
+      "cidade": "Santarém",
+      "fonte": "codigo-postal.org",
+      "bruto": 51,
+      "brutoUnicos": 51,
+      "aposLimpeza": 50,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PB",
+      "cidade": "Campina Grande",
+      "fonte": "codigo-postal.org",
+      "bruto": 54,
+      "brutoUnicos": 54,
+      "aposLimpeza": 51,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PB",
+      "cidade": "João Pessoa",
+      "fonte": "codigo-postal.org",
+      "bruto": 66,
+      "brutoUnicos": 66,
+      "aposLimpeza": 64,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PB",
+      "cidade": "Patos",
+      "fonte": "codigo-postal.org",
+      "bruto": 33,
+      "brutoUnicos": 33,
+      "aposLimpeza": 31,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PB",
+      "cidade": "Santa Rita",
+      "fonte": "buscaceps.com.br",
+      "bruto": 24,
+      "brutoUnicos": 24,
+      "aposLimpeza": 19,
+      "excluidos": {
+        "area_rural": 1,
+        "distrito_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial Flavio Ribeiro Coutinho",
+        "Distrito Industrial Metropolitano"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PE",
+      "cidade": "Caruaru",
+      "fonte": "codigo-postal.org",
+      "bruto": 51,
+      "brutoUnicos": 51,
+      "aposLimpeza": 49,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PE",
+      "cidade": "Jaboatão dos Guararapes",
+      "fonte": "codigo-postal.org",
+      "bruto": 40,
+      "brutoUnicos": 40,
+      "aposLimpeza": 38,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Loteamento 92"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PE",
+      "cidade": "Petrolina",
+      "fonte": "codigo-postal.org",
+      "bruto": 52,
+      "brutoUnicos": 52,
+      "aposLimpeza": 49,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial",
+        "Loteamento Recife"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PE",
+      "cidade": "Recife",
+      "fonte": "codigo-postal.org",
+      "bruto": 96,
+      "brutoUnicos": 96,
+      "aposLimpeza": 95,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PI",
+      "cidade": "Parnaíba",
+      "fonte": "codigo-postal.org",
+      "bruto": 34,
+      "brutoUnicos": 34,
+      "aposLimpeza": 33,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PI",
+      "cidade": "Picos",
+      "fonte": "codigo-postal.org",
+      "bruto": 30,
+      "brutoUnicos": 30,
+      "aposLimpeza": 29,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PI",
+      "cidade": "Piripiri",
+      "fonte": "buscaceps.com.br",
+      "bruto": 1,
+      "brutoUnicos": 1,
+      "aposLimpeza": 1,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": [],
+      "semListaCurada": "menos de 3 bairros após limpeza (1) — fica só com Centro único"
+    },
+    {
+      "uf": "PI",
+      "cidade": "Teresina",
+      "fonte": "codigo-postal.org",
+      "bruto": 131,
+      "brutoUnicos": 131,
+      "aposLimpeza": 128,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PR",
+      "cidade": "Curitiba",
+      "fonte": "codigo-postal.org",
+      "bruto": 75,
+      "brutoUnicos": 75,
+      "aposLimpeza": 75,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "PR",
+      "cidade": "Londrina",
+      "fonte": "codigo-postal.org",
+      "bruto": 512,
+      "brutoUnicos": 512,
+      "aposLimpeza": 477,
+      "excluidos": {
+        "curto_demais": 1
+      },
+      "duvidososExcluidosOcorrencias": 19,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional  Alexandre Urbanas",
+        "Conjunto Habitacional Bronzzetti",
+        "Conjunto Habitacional Champagnat",
+        "Conjunto Habitacional Doutor Farid Libos",
+        "Conjunto Habitacional Flores",
+        "Conjunto Habitacional Jamile Dequech",
+        "Conjunto Habitacional Jesualdo Garcia Pessoa",
+        "Conjunto Habitacional João Paz",
+        "Conjunto Habitacional João Turquino",
+        "Conjunto Habitacional José Belinati",
+        "Conjunto Habitacional José Belinatti",
+        "Conjunto Habitacional José Garcia Molina",
+        "Conjunto Habitacional José Giordano",
+        "Conjunto Habitacional Maria Cecília Serrano de Oliveira",
+        "Conjunto Habitacional Novo Amparo II",
+        "Conjunto Habitacional Órion",
+        "Conjunto Habitacional Saltinho",
+        "Conjunto Habitacional Violim",
+        "Loteamento Terra Bonita"
+      ],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Terra de Santana (I E II) -> Terra de Santana"
+      ]
+    },
+    {
+      "uf": "PR",
+      "cidade": "Maringá",
+      "fonte": "codigo-postal.org",
+      "bruto": 204,
+      "brutoUnicos": 204,
+      "aposLimpeza": 182,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 18,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional Céu Azul",
+        "Conjunto Habitacional Del Prata",
+        "Conjunto Habitacional Hermann Moraes Barros",
+        "Conjunto Habitacional Inocente Vila Nova Júnior",
+        "Conjunto Habitacional Itatiaia",
+        "Conjunto Habitacional João de Barro Thaís",
+        "Conjunto Habitacional Karina",
+        "Conjunto Habitacional Lea Leal",
+        "Conjunto Habitacional Requião",
+        "Conjunto Habitacional Sanenge",
+        "Conjunto Habitacional Sanenge III",
+        "Conjunto Habitacional Santa Felicidade",
+        "Conjunto Habitacional Sol Nascente",
+        "Distrito Industrial",
+        "Distrito Industrial 2",
+        "Loteamento Batel",
+        "Loteamento Grajaú",
+        "Loteamento Madrid"
+      ],
+      "qualificadoresRemovidos": 2,
+      "exemplosQualificadores": [
+        "Parque Residencial Aeroporto (2ª Parte) -> Parque Residencial Aeroporto",
+        "Parque Residencial Aeroporto (3ª Parte) -> Parque Residencial Aeroporto"
+      ]
+    },
+    {
+      "uf": "PR",
+      "cidade": "Ponta Grossa",
+      "fonte": "codigo-postal.org",
+      "bruto": 17,
+      "brutoUnicos": 17,
+      "aposLimpeza": 17,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RJ",
+      "cidade": "Duque de Caxias",
+      "fonte": "codigo-postal.org",
+      "bruto": 168,
+      "brutoUnicos": 168,
+      "aposLimpeza": 147,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Loteamento Cachoeira"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RJ",
+      "cidade": "Nova Iguaçu",
+      "fonte": "codigo-postal.org",
+      "bruto": 258,
+      "brutoUnicos": 258,
+      "aposLimpeza": 245,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RJ",
+      "cidade": "Rio de Janeiro",
+      "fonte": "codigo-postal.org",
+      "bruto": 172,
+      "brutoUnicos": 172,
+      "aposLimpeza": 152,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 18,
+      "duvidososExcluidosNomes": [
+        "Araújo de Cosmos",
+        "Baia de Guanabara",
+        "Curral Falso",
+        "Dendê",
+        "Dumas",
+        "Guarabu",
+        "Itacolomi",
+        "Izadora",
+        "Jardim Novo Horizonte",
+        "Loteamento Madean",
+        "Loteamento São Benedito",
+        "Nossa Senhora das Graças",
+        "Oiticica II",
+        "Proletário Nova Cidade",
+        "Rio da Prata",
+        "São Jerônimo",
+        "Tubiacanga",
+        "Vila IV Centenário"
+      ],
+      "qualificadoresRemovidos": 2,
+      "exemplosQualificadores": [
+        "Freguesia (Ilha do Governador) -> Freguesia",
+        "Freguesia (Jacarepaguá) -> Freguesia"
+      ]
+    },
+    {
+      "uf": "RJ",
+      "cidade": "São Gonçalo",
+      "fonte": "codigo-postal.org",
+      "bruto": 83,
+      "brutoUnicos": 83,
+      "aposLimpeza": 83,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RN",
+      "cidade": "Mossoró",
+      "fonte": "buscaceps.com.br",
+      "bruto": 30,
+      "brutoUnicos": 30,
+      "aposLimpeza": 29,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RN",
+      "cidade": "Natal",
+      "fonte": "codigo-postal.org",
+      "bruto": 36,
+      "brutoUnicos": 36,
+      "aposLimpeza": 36,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RN",
+      "cidade": "Parnamirim",
+      "fonte": "buscaceps.com.br",
+      "bruto": 26,
+      "brutoUnicos": 26,
+      "aposLimpeza": 25,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RN",
+      "cidade": "São Gonçalo do Amarante",
+      "fonte": "buscaceps.com.br",
+      "bruto": 24,
+      "brutoUnicos": 24,
+      "aposLimpeza": 23,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RO",
+      "cidade": "Ariquemes",
+      "fonte": "codigo-postal.org",
+      "bruto": 76,
+      "brutoUnicos": 76,
+      "aposLimpeza": 73,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Conjunto Habitacional Parque Tropical",
+        "Loteamento Renascer"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RO",
+      "cidade": "Ji-Paraná",
+      "fonte": "codigo-postal.org",
+      "bruto": 65,
+      "brutoUnicos": 65,
+      "aposLimpeza": 59,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RO",
+      "cidade": "Porto Velho",
+      "fonte": "codigo-postal.org",
+      "bruto": 107,
+      "brutoUnicos": 107,
+      "aposLimpeza": 104,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RO",
+      "cidade": "Vilhena",
+      "fonte": "buscaceps.com.br",
+      "bruto": 79,
+      "brutoUnicos": 79,
+      "aposLimpeza": 78,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RR",
+      "cidade": "Alto Alegre",
+      "fonte": "buscaceps.com.br",
+      "bruto": 1,
+      "brutoUnicos": 1,
+      "aposLimpeza": 1,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": [],
+      "semListaCurada": "menos de 3 bairros após limpeza (1) — fica só com Centro único"
+    },
+    {
+      "uf": "RR",
+      "cidade": "Boa Vista",
+      "fonte": "codigo-postal.org",
+      "bruto": 38,
+      "brutoUnicos": 38,
+      "aposLimpeza": 38,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Governador Aquilino Mota Duarte (DI) -> Governador Aquilino Mota Duarte"
+      ]
+    },
+    {
+      "uf": "RR",
+      "cidade": "Caracaraí",
+      "fonte": "buscaceps.com.br",
+      "bruto": 1,
+      "brutoUnicos": 1,
+      "aposLimpeza": 1,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": [],
+      "semListaCurada": "menos de 3 bairros após limpeza (1) — fica só com Centro único"
+    },
+    {
+      "uf": "RR",
+      "cidade": "Rorainópolis",
+      "fonte": "buscaceps.com.br",
+      "bruto": 1,
+      "brutoUnicos": 1,
+      "aposLimpeza": 1,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": [],
+      "semListaCurada": "menos de 3 bairros após limpeza (1) — fica só com Centro único"
+    },
+    {
+      "uf": "RS",
+      "cidade": "Canoas",
+      "fonte": "codigo-postal.org",
+      "bruto": 19,
+      "brutoUnicos": 19,
+      "aposLimpeza": 18,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RS",
+      "cidade": "Caxias do Sul",
+      "fonte": "codigo-postal.org",
+      "bruto": 71,
+      "brutoUnicos": 71,
+      "aposLimpeza": 69,
+      "excluidos": {
+        "area_rural": 1,
+        "fragmento_preposicao": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RS",
+      "cidade": "Pelotas",
+      "fonte": "codigo-postal.org",
+      "bruto": 13,
+      "brutoUnicos": 13,
+      "aposLimpeza": 10,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 3,
+      "duvidososExcluidosNomes": [
+        "Distrito Colônia Corrientes",
+        "Distrito Ponte Cordeiro de Farias",
+        "Distrito Vila Nova"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "RS",
+      "cidade": "Porto Alegre",
+      "fonte": "codigo-postal.org",
+      "bruto": 98,
+      "brutoUnicos": 98,
+      "aposLimpeza": 96,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SC",
+      "cidade": "Blumenau",
+      "fonte": "codigo-postal.org",
+      "bruto": 38,
+      "brutoUnicos": 38,
+      "aposLimpeza": 35,
+      "excluidos": {
+        "area_rural": 1,
+        "fragmento_preposicao": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SC",
+      "cidade": "Florianópolis",
+      "fonte": "codigo-postal.org",
+      "bruto": 57,
+      "brutoUnicos": 57,
+      "aposLimpeza": 56,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SC",
+      "cidade": "Joinville",
+      "fonte": "codigo-postal.org",
+      "bruto": 47,
+      "brutoUnicos": 47,
+      "aposLimpeza": 43,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 3,
+      "exemplosQualificadores": [
+        "Dona Francisca (Pirabeiraba) -> Dona Francisca",
+        "Pirabeiraba (Pirabeiraba) -> Pirabeiraba",
+        "Rio Bonito (Pirabeiraba) -> Rio Bonito"
+      ]
+    },
+    {
+      "uf": "SC",
+      "cidade": "São José",
+      "fonte": "codigo-postal.org",
+      "bruto": 31,
+      "brutoUnicos": 31,
+      "aposLimpeza": 29,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SE",
+      "cidade": "Aracaju",
+      "fonte": "codigo-postal.org",
+      "bruto": 47,
+      "brutoUnicos": 47,
+      "aposLimpeza": 44,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 3,
+      "duvidososExcluidosNomes": [
+        "Zona de Expansão (Areia Branca)",
+        "Zona de Expansão (Mosqueiro)",
+        "Zona de Expansão (Robalo)"
+      ],
+      "qualificadoresRemovidos": 3,
+      "exemplosQualificadores": [
+        "Zona de Expansão (Areia Branca) -> Zona de Expansão",
+        "Zona de Expansão (Mosqueiro) -> Zona de Expansão",
+        "Zona de Expansão (Robalo) -> Zona de Expansão"
+      ]
+    },
+    {
+      "uf": "SE",
+      "cidade": "Itabaiana",
+      "fonte": "codigo-postal.org",
+      "bruto": 15,
+      "brutoUnicos": 15,
+      "aposLimpeza": 15,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SE",
+      "cidade": "Lagarto",
+      "fonte": "buscaceps.com.br",
+      "bruto": 4,
+      "brutoUnicos": 4,
+      "aposLimpeza": 2,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Libórios",
+        "Povoado Colonia Treze"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": [],
+      "semListaCurada": "menos de 3 bairros após limpeza (2) — fica só com Centro único"
+    },
+    {
+      "uf": "SE",
+      "cidade": "Nossa Senhora do Socorro",
+      "fonte": "buscaceps.com.br",
+      "bruto": 33,
+      "brutoUnicos": 33,
+      "aposLimpeza": 29,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 3,
+      "duvidososExcluidosNomes": [
+        "Distrito Industrial de Socorro",
+        "Distrito Nossa Senhora do Socorro",
+        "Distrito Taiçoca de Fora"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Aguaí",
+      "fonte": "ruacep.com.br",
+      "bruto": 61,
+      "brutoUnicos": 61,
+      "aposLimpeza": 60,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Americana",
+      "fonte": "codigo-postal.org",
+      "bruto": 210,
+      "brutoUnicos": 210,
+      "aposLimpeza": 200,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Araraquara",
+      "fonte": "codigo-postal.org",
+      "bruto": 271,
+      "brutoUnicos": 271,
+      "aposLimpeza": 266,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Vila Velosa",
+        "Vila Veloza"
+      ],
+      "qualificadoresRemovidos": 32,
+      "exemplosQualificadores": [
+        "1° Distrito Industrial (Albert Geoges Karam) -> 1° Distrito Industrial",
+        "2° Distrito Industrial (Domingos Ferrari) -> 2° Distrito Industrial",
+        "3° Distrito Industrial (Virgílio Ometto Pavan) -> 3° Distrito Industrial",
+        "7º Distrito Industrial (Antonio Zanin) -> 7º Distrito Industrial",
+        "Jardim América (Vila Xavier) -> Jardim América",
+        "Jardim Brasil (Vila Xavier) -> Jardim Brasil",
+        "Jardim Brasília (Vila Xavier) -> Jardim Brasília",
+        "Jardim Cristo Rei (Vila Xavier) -> Jardim Cristo Rei",
+        "Jardim das Estações (Vila Xavier) -> Jardim das Estações",
+        "Jardim Europa (Vila Xavier) -> Jardim Europa",
+        "Jardim Floridiana (Vila Xavier) -> Jardim Floridiana",
+        "Jardim Morada do Sol (Vila Xavier) -> Jardim Morada do Sol"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Araras",
+      "fonte": "codigo-postal.org",
+      "bruto": 163,
+      "brutoUnicos": 163,
+      "aposLimpeza": 162,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Barueri",
+      "fonte": "codigo-postal.org",
+      "bruto": 122,
+      "brutoUnicos": 114,
+      "aposLimpeza": 108,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 4,
+      "exemplosQualificadores": [
+        "Jardim Ana Cristina(Votupoca) -> Jardim Ana Cristina",
+        "Residencial Morada das Estrelas (Aldeia da Serra) -> Residencial Morada das Estrelas",
+        "Vila São Luiz (Centro) -> Vila São Luiz",
+        "Vila São Luiz (Valparaízo) -> Vila São Luiz"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Bauru",
+      "fonte": "codigo-postal.org",
+      "bruto": 332,
+      "brutoUnicos": 332,
+      "aposLimpeza": 321,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 4,
+      "duvidososExcluidosNomes": [
+        "Jardim Marabá",
+        "Jardim Marambá",
+        "Vila Santa Lúcia",
+        "Vila Santa Luzia"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Campinas",
+      "fonte": "codigo-postal.org",
+      "bruto": 1324,
+      "brutoUnicos": 662,
+      "aposLimpeza": 572,
+      "excluidos": {
+        "area_rural": 2,
+        "gleba_nao_bairro": 2
+      },
+      "duvidososExcluidosOcorrencias": 118,
+      "duvidososExcluidosNomes": [
+        "Agreste",
+        "Barão de Geraldo",
+        "Barão Geraldo",
+        "Conjunto Habitacional Campinas F",
+        "Conjunto Habitacional Campinas H",
+        "Conjunto Habitacional Edivaldo Antônio Orsi",
+        "Conjunto Habitacional FEAC",
+        "Conjunto Habitacional Padre Anchieta",
+        "Conjunto Habitacional Parque da Floresta",
+        "Conjunto Habitacional Parque Itajaí",
+        "Conjunto Habitacional Residencial Olímpia",
+        "Conjunto Habitacional Vida Nova",
+        "Conjunto Habitacional Vila Réggio",
+        "Conjunto Habitacional Vila Santana (Sousas)",
+        "Dic II (Conj Habitacional Doutor Antônio Mendonça Barros)",
+        "Dic II (Conj Habitacional Doutor Antônio Mendonça de Barros)",
+        "Distrito Industrial",
+        "Jardim Baronesa",
+        "Jardim Baroneza",
+        "Loteamento Alphaville Campinas",
+        "Loteamento Arboreto dos Jequitibás",
+        "Loteamento Caminhos de São Conrado",
+        "Loteamento Center Santa Genebra",
+        "Loteamento Chácara Prado",
+        "Loteamento Chácaras Gargantilhas",
+        "Loteamento Chácaras Vale das Garças",
+        "Loteamento Claude de Barros Penteado",
+        "Loteamento Country Ville",
+        "Loteamento e Arruamento TELESP",
+        "Loteamento Mont Blanc Residence",
+        "Loteamento Parque Centenário",
+        "Loteamento Parque das Águas",
+        "Loteamento Parque das Hortências (Sousas)",
+        "Loteamento Parque das Sapucaias",
+        "Loteamento Parque dos Alecrins",
+        "Loteamento Parque São Martinho",
+        "Loteamento Residencial Barão do Café",
+        "Loteamento Residencial Campina Verde",
+        "Loteamento Residencial Entre Verdes (Sousas)",
+        "Loteamento Residencial Flavia",
+        "Loteamento Residencial Jaguari (Sousas)",
+        "Loteamento Residencial Novo Mundo",
+        "Loteamento Residencial Parque dos Cantos",
+        "Loteamento Residencial Pedra Alta (Sousas)",
+        "Loteamento Residencial Porto Seguro",
+        "Loteamento Residencial Rosário",
+        "Loteamento Residencial Vila Bella",
+        "Loteamento Residencial Vila Bella Dom Pedro",
+        "Loteamento Santa Ana do Atibaia (Sousas)",
+        "Loteamento Solar Campinas",
+        "Loteamento Vila Esperança",
+        "Loteamento Vila Lafayette Álvaro",
+        "Vila Eliza",
+        "Vila Elza",
+        "Vila San Martin",
+        "Vila San Martini"
+      ],
+      "qualificadoresRemovidos": 88,
+      "exemplosQualificadores": [
+        "Colinas do Ermitage (Sousas) -> Colinas do Ermitage",
+        "Conjunto Habitacional Vila Santana (Sousas) -> Conjunto Habitacional Vila Santana",
+        "Dic I (Conjunto Habitacional Monsenhor Luiz Fernando Abreu) -> Dic I",
+        "Dic II (Conj Habitacional Doutor Antônio Mendonça Barros) -> Dic II",
+        "Dic II (Conj Habitacional Doutor Antônio Mendonça de Barros) -> Dic II",
+        "Dic III (Conjunto Habitacional Ruy Novaes) -> Dic III",
+        "Dic IV (Conjunto Habitacional Lech Walesa) -> Dic IV",
+        "Dic V (Conjunto Habitacional Chico Mendes) -> Dic V",
+        "Dic VI (Conjunto Habitacional Santo Dias Silva) -> Dic VI",
+        "Fazenda Santana (Sousas) -> Fazenda Santana",
+        "Imperial Parque (Sousas) -> Imperial Parque",
+        "Jardim Atibaia (Sousas) -> Jardim Atibaia"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Carapicuíba",
+      "fonte": "codigo-postal.org",
+      "bruto": 162,
+      "brutoUnicos": 158,
+      "aposLimpeza": 154,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Cubatão",
+      "fonte": "codigo-postal.org",
+      "bruto": 33,
+      "brutoUnicos": 33,
+      "aposLimpeza": 32,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Descalvado",
+      "fonte": "buscaceps.com.br",
+      "bruto": 12,
+      "brutoUnicos": 12,
+      "aposLimpeza": 11,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Diadema",
+      "fonte": "codigo-postal.org",
+      "bruto": 156,
+      "brutoUnicos": 18,
+      "aposLimpeza": 17,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Franca",
+      "fonte": "codigo-postal.org",
+      "bruto": 251,
+      "brutoUnicos": 251,
+      "aposLimpeza": 246,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Villa São Vicente",
+        "Village São Vicente"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Guarujá",
+      "fonte": "codigo-postal.org",
+      "bruto": 64,
+      "brutoUnicos": 64,
+      "aposLimpeza": 60,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 16,
+      "exemplosQualificadores": [
+        "Jardim Alvorada (Vicente de Carvalho) -> Jardim Alvorada",
+        "Jardim Boa Esperança (Vicente de Carvalho) -> Jardim Boa Esperança",
+        "Jardim Conceiçãozinha (Vicente de Carvalho) -> Jardim Conceiçãozinha",
+        "Jardim Cunhambebe (Vicente de Carvalho) -> Jardim Cunhambebe",
+        "Jardim Enguaguassu (Vicente de Carvalho) -> Jardim Enguaguassu",
+        "Jardim Esplanada do Castelo (Vicente de Carvalho) -> Jardim Esplanada do Castelo",
+        "Jardim Maravilha (Vicente de Carvalho) -> Jardim Maravilha",
+        "Jardim Monteiro da Cruz (Vicente de Carvalho) -> Jardim Monteiro da Cruz",
+        "Jardim Progresso (Vicente de Carvalho) -> Jardim Progresso",
+        "Jardim Santana (Vicente de Carvalho) -> Jardim Santana",
+        "Jardim Santense (Vicente de Carvalho) -> Jardim Santense",
+        "Parque Estuário (Vicente de Carvalho) -> Parque Estuário"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Guarulhos",
+      "fonte": "codigo-postal.org",
+      "bruto": 888,
+      "brutoUnicos": 414,
+      "aposLimpeza": 382,
+      "excluidos": {
+        "area_rural": 2
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Hortolândia",
+      "fonte": "codigo-postal.org",
+      "bruto": 123,
+      "brutoUnicos": 123,
+      "aposLimpeza": 122,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Indaiatuba",
+      "fonte": "codigo-postal.org",
+      "bruto": 250,
+      "brutoUnicos": 250,
+      "aposLimpeza": 248,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Itapira",
+      "fonte": "codigo-postal.org",
+      "bruto": 88,
+      "brutoUnicos": 88,
+      "aposLimpeza": 87,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Jacareí",
+      "fonte": "codigo-postal.org",
+      "bruto": 137,
+      "brutoUnicos": 137,
+      "aposLimpeza": 132,
+      "excluidos": {
+        "area_rural": 1,
+        "fragmento_preposicao": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 3,
+      "exemplosQualificadores": [
+        "São Silvestre (São Silvestre) -> São Silvestre",
+        "Vila Garcia (São Silvestre) -> Vila Garcia",
+        "Vila São João (São Silvestre) -> Vila São João"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Jundiaí",
+      "fonte": "codigo-postal.org",
+      "bruto": 412,
+      "brutoUnicos": 412,
+      "aposLimpeza": 396,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 4,
+      "duvidososExcluidosNomes": [
+        "Jardim Colônia",
+        "Jardim Colonial",
+        "Vila Santa Maria",
+        "Vila Santa Marina"
+      ],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Loteamento Especial (Água Doce) -> Loteamento Especial"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Leme",
+      "fonte": "codigo-postal.org",
+      "bruto": 129,
+      "brutoUnicos": 129,
+      "aposLimpeza": 126,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Limeira",
+      "fonte": "codigo-postal.org",
+      "bruto": 273,
+      "brutoUnicos": 273,
+      "aposLimpeza": 262,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Marília",
+      "fonte": "codigo-postal.org",
+      "bruto": 265,
+      "brutoUnicos": 265,
+      "aposLimpeza": 256,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Jardim Marajá",
+        "Jardim Marajó"
+      ],
+      "qualificadoresRemovidos": 28,
+      "exemplosQualificadores": [
+        "Américo José de Oliveira (Rosália) -> Américo José de Oliveira",
+        "Avencas (Avencas) -> Avencas",
+        "CDHU (Lácio) -> CDHU",
+        "Centro (Amadeu Amaral) -> Centro",
+        "Centro (Lácio) -> Centro",
+        "Centro (Padre Nóbrega) -> Centro",
+        "Centro (Rosália) -> Centro",
+        "Chácara de Recreio Letícia II (Padre Nóbrega) -> Chácara de Recreio Letícia II",
+        "Conjunto Habitacional José Pereira Leal (Rosália) -> Conjunto Habitacional José Pereira Leal",
+        "Dirceu (Distrito de Marilia) -> Dirceu",
+        "Distrito Industrial Luiz Toffoli (Lácio) -> Distrito Industrial Luiz Toffoli",
+        "Jardim Santa Rosa (Padre Nóbrega) -> Jardim Santa Rosa"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Mogi Guaçu",
+      "fonte": "codigo-postal.org",
+      "bruto": 177,
+      "brutoUnicos": 177,
+      "aposLimpeza": 175,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 2,
+      "exemplosQualificadores": [
+        "Jardim das Laranjeiras (Martinho Prado Júnior) -> Jardim das Laranjeiras",
+        "Jardim Virgínia (Martinho Prado Júnior) -> Jardim Virgínia"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Mogi Mirim",
+      "fonte": "codigo-postal.org",
+      "bruto": 129,
+      "brutoUnicos": 129,
+      "aposLimpeza": 124,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 2,
+      "exemplosQualificadores": [
+        "Jardim Mandaio (Martim Francisco) -> Jardim Mandaio",
+        "Loteamento Fádua Goraieb Marum (Martim Francisco) -> Loteamento Fádua Goraieb Marum"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Osasco",
+      "fonte": "codigo-postal.org",
+      "bruto": 254,
+      "brutoUnicos": 64,
+      "aposLimpeza": 62,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Paulínia",
+      "fonte": "codigo-postal.org",
+      "bruto": 38,
+      "brutoUnicos": 38,
+      "aposLimpeza": 38,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Piracicaba",
+      "fonte": "codigo-postal.org",
+      "bruto": 239,
+      "brutoUnicos": 239,
+      "aposLimpeza": 216,
+      "excluidos": {
+        "area_rural": 1,
+        "gleba_nao_bairro": 2
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Jardim Irapuã",
+        "Jardim Itapuã"
+      ],
+      "qualificadoresRemovidos": 11,
+      "exemplosQualificadores": [
+        "Centro (Ártemis) -> Centro",
+        "Centro (Ibitiruna) -> Centro",
+        "Centro (Tupi) -> Centro",
+        "Colinas do Piracicaba (Ártemis) -> Colinas do Piracicaba",
+        "Estância Lago Azul (Ártemis) -> Estância Lago Azul",
+        "Horto (Tupi) -> Horto",
+        "Jardim Bartira (Tupi) -> Jardim Bartira",
+        "Jardim Itaiçaba (Ártemis) -> Jardim Itaiçaba",
+        "Parque Peória (Tupi) -> Parque Peória",
+        "Residencial Terras de Ártemis (Ártemis) -> Residencial Terras de Ártemis",
+        "Tanquinho (Guamium) -> Tanquinho"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Porto Ferreira",
+      "fonte": "ruacep.com.br",
+      "bruto": 74,
+      "brutoUnicos": 74,
+      "aposLimpeza": 72,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Praia Grande",
+      "fonte": "codigo-postal.org",
+      "bruto": 39,
+      "brutoUnicos": 39,
+      "aposLimpeza": 37,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Tude Bastos (Sítio do Campo) -> Tude Bastos"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Presidente Prudente",
+      "fonte": "codigo-postal.org",
+      "bruto": 271,
+      "brutoUnicos": 271,
+      "aposLimpeza": 264,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Jardim Cambuci",
+        "Jardim Cambuy"
+      ],
+      "qualificadoresRemovidos": 2,
+      "exemplosQualificadores": [
+        "Centro (Ameliópolis) -> Centro",
+        "Residencial Daiane (Montalvão) -> Residencial Daiane"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Rio Claro",
+      "fonte": "codigo-postal.org",
+      "bruto": 162,
+      "brutoUnicos": 162,
+      "aposLimpeza": 154,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 13,
+      "exemplosQualificadores": [
+        "Centro (Ajapi) -> Centro",
+        "Centro (Assistência) -> Centro",
+        "Conjunto Habitacional Arco-Íris (Cecap) -> Conjunto Habitacional Arco-Íris",
+        "Jardim Bandeirante (COHAB) -> Jardim Bandeirante",
+        "Jardim Ipanema (Expansão) -> Jardim Ipanema",
+        "Jardim Monte Alegre (Ajapi) -> Jardim Monte Alegre",
+        "Jardim Terras de Ajapi (Ajapi) -> Jardim Terras de Ajapi",
+        "Nova Ajapi (Ajapi) -> Nova Ajapi",
+        "Recanto das Pedras (Assistência) -> Recanto das Pedras",
+        "Residencial Parada das Pedras (Assistência) -> Residencial Parada das Pedras",
+        "Vila di Napoli (Ajapi) -> Vila di Napoli",
+        "Vila Elizabeth (BNH) -> Vila Elizabeth"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Santa Rita do Passa Quatro",
+      "fonte": "buscaceps.com.br",
+      "bruto": 6,
+      "brutoUnicos": 6,
+      "aposLimpeza": 6,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Santo André",
+      "fonte": "codigo-postal.org",
+      "bruto": 195,
+      "brutoUnicos": 134,
+      "aposLimpeza": 119,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 6,
+      "duvidososExcluidosNomes": [
+        "Jardim Club de Campo",
+        "Jardim Clube de Campo",
+        "Jardim Cristiana",
+        "Jardim Cristiane"
+      ],
+      "qualificadoresRemovidos": 3,
+      "exemplosQualificadores": [
+        "Acampamento Anchieta(Bloco A) -> Acampamento Anchieta",
+        "Acampamento Anchieta(Bloco B) -> Acampamento Anchieta",
+        "Acampamento Anchieta(Blocos C e D) -> Acampamento Anchieta"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "São Bernardo do Campo",
+      "fonte": "codigo-postal.org",
+      "bruto": 790,
+      "brutoUnicos": 80,
+      "aposLimpeza": 73,
+      "excluidos": {
+        "area_rural": 2,
+        "fragmento_preposicao": 48
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "São Caetano do Sul",
+      "fonte": "codigo-postal.org",
+      "bruto": 17,
+      "brutoUnicos": 16,
+      "aposLimpeza": 15,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "São Carlos",
+      "fonte": "codigo-postal.org",
+      "bruto": 203,
+      "brutoUnicos": 203,
+      "aposLimpeza": 196,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 2,
+      "duvidososExcluidosNomes": [
+        "Azulville 2",
+        "Azulville I"
+      ],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Vila Monteiro (Gleba I) -> Vila Monteiro"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "São José do Rio Preto",
+      "fonte": "codigo-postal.org",
+      "bruto": 511,
+      "brutoUnicos": 511,
+      "aposLimpeza": 501,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 4,
+      "duvidososExcluidosNomes": [
+        "Jardim Santa Lúcia",
+        "Jardim Santa Luzia",
+        "San Luiz I (Talhado)",
+        "São Luiz I (Talhado)"
+      ],
+      "qualificadoresRemovidos": 105,
+      "exemplosQualificadores": [
+        "Centro (Engenheiro Schmitt) -> Centro",
+        "Centro (Talhado) -> Centro",
+        "Chácara Jockey Club (Zona Rural) -> Chácara Jockey Club",
+        "Chácara Recreio Nossa Senhora do Líbano (Zona Rural) -> Chácara Recreio Nossa Senhora do Líbano",
+        "Chácara Recreio Parque do Sabiá (Zona Rural) -> Chácara Recreio Parque do Sabiá",
+        "Chácara Recreio Terras de São José (Zona Rural) -> Chácara Recreio Terras de São José",
+        "Chácaras de Recreio Felicidade (Zona Rural) -> Chácaras de Recreio Felicidade",
+        "Condomínio Alphaville (Zona Rural) -> Condomínio Alphaville",
+        "Condomínio João Bernardino Souza (Zona Rural) -> Condomínio João Bernardino Souza",
+        "Condomínio Morada do Sol (Zona Rural) -> Condomínio Morada do Sol",
+        "Condomínio Nossa Senhora de Lourdes (Zona Rural) -> Condomínio Nossa Senhora de Lourdes",
+        "Condomínio São João I (Zona Rural) -> Condomínio São João I"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "São José dos Campos",
+      "fonte": "codigo-postal.org",
+      "bruto": 335,
+      "brutoUnicos": 335,
+      "aposLimpeza": 326,
+      "excluidos": {
+        "area_rural": 2
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 2,
+      "exemplosQualificadores": [
+        "Centro (São Francisco Xavier) -> Centro",
+        "Vila Lourdes da Silva Monteiro (São Francisco Xavier) -> Vila Lourdes da Silva Monteiro"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "São Paulo",
+      "fonte": "codigo-postal.org",
+      "bruto": 3904,
+      "brutoUnicos": 1804,
+      "aposLimpeza": 1482,
+      "excluidos": {
+        "area_rural": 2
+      },
+      "duvidososExcluidosOcorrencias": 322,
+      "duvidososExcluidosNomes": [
+        "Barro Branco (Zona Norte)",
+        "Chácara Flora",
+        "Chácara Flórida",
+        "Chácara Santo Antônio (Zona Leste)",
+        "Chácara Santo Antônio (Zona Sul)",
+        "Colônia (Zona Leste)",
+        "Colônia (Zona Sul)",
+        "Conjunto Habitacional A E Carvalho",
+        "Conjunto Habitacional Águia de Haia",
+        "Conjunto Habitacional Barreira Grande",
+        "Conjunto Habitacional Barro Branco I",
+        "Conjunto Habitacional Barro Branco II",
+        "Conjunto Habitacional Brigadeiro Eduardo Gomes",
+        "Conjunto Habitacional Brigadeiro Faria Lima",
+        "Conjunto Habitacional Castro Alves",
+        "Conjunto Habitacional Fazenda do Carmo",
+        "Conjunto Habitacional Inácio Monteiro",
+        "Conjunto Habitacional Instituto Adventista",
+        "Conjunto Habitacional Jardim São Bento",
+        "Conjunto Habitacional Jova Rural",
+        "Conjunto Habitacional Juscelino Kubitschek",
+        "Conjunto Habitacional Marechal Mascarenhas de Morais",
+        "Conjunto Habitacional Morro da Esperança (Cachoeirinha)",
+        "Conjunto Habitacional Padre José de Anchieta",
+        "Conjunto Habitacional Padre Manoel da Nóbrega",
+        "Conjunto Habitacional Padre Manoel de Paiva",
+        "Conjunto Habitacional Parque Valo Velho II",
+        "Conjunto Habitacional Pirajussara",
+        "Conjunto Habitacional Recanto dos Humildes",
+        "Conjunto Habitacional Santa Etelvina II",
+        "Conjunto Habitacional Santa Etelvina III",
+        "Conjunto Habitacional Sitio Conceição",
+        "Conjunto Habitacional Teotonio Vilela",
+        "Conjunto Habitacional Turística",
+        "Conjunto Habitacional Vila Nova Cachoeirinha",
+        "Jardim Alvorada (Zona Norte)",
+        "Jardim Alvorada (Zona Oeste)",
+        "Jardim Alvorada (Zona Sul)",
+        "Jardim Ângela (Zona Leste)",
+        "Jardim Ângela (Zona Sul)",
+        "Jardim Aurora (Zona Leste)",
+        "Jardim Bandeirantes (Zona Norte)",
+        "Jardim Beatriz (Zona Leste)",
+        "Jardim Bela Vista (Zona Norte)",
+        "Jardim Bela Vista (Zona Sul)",
+        "Jardim Boa Vista (Zona Oeste)",
+        "Jardim Brasil (Zona Norte)",
+        "Jardim Brasil (Zona Sul)",
+        "Jardim Brasília (Zona Leste)",
+        "Jardim Brasília (Zona Norte)",
+        "Jardim Camara",
+        "Jardim Cambara",
+        "Jardim Campo Limpo (Zona Norte)",
+        "Jardim Célia (Zona Sul)",
+        "Jardim Cidália",
+        "Jardim da Conquista (Zona Leste)",
+        "Jardim da Laranjeira (Zona Leste)",
+        "Jardim das Laranjeiras (Zona Sul)",
+        "Jardim das Oliveiras (Zona Sul)",
+        "Jardim das Palmeiras (Zona Sul)",
+        "Jardim das Pedras(Zona Sul)",
+        "Jardim das Rosas (Zona Leste)",
+        "Jardim das Rosas (Zona Norte)",
+        "Jardim das Rosas (Zona Sul)",
+        "Jardim Denise",
+        "Jardim Denyse",
+        "Jardim Felicidade (Zona Norte)",
+        "Jardim Felicidade (Zona Oeste)",
+        "Jardim Imperador (Zona Leste)",
+        "Jardim Imperador (Zona Sul)",
+        "Jardim Ipanema (Zona Oeste)",
+        "Jardim Ipanema (Zona Sul)",
+        "Jardim Jaú (Zona Leste)",
+        "Jardim Jaú (Zona Sul)",
+        "Jardim Lourdes (Zona Sul)",
+        "Jardim Marabá(Zona Sul)",
+        "Jardim Palmares (Zona Norte)",
+        "Jardim Palmares (Zona Sul)",
+        "Jardim Panorama (Zona Sul)",
+        "Jardim Paquetá (Zona Norte)",
+        "Jardim Paquetá (Zona Sul)",
+        "Jardim Paulistano (Zona Norte)",
+        "Jardim Primavera (Zona Norte)",
+        "Jardim Santa Fé (Zona Oeste)",
+        "Jardim Santa Fé (Zona Sul)",
+        "Jardim Santa Terezinha (Zona Leste)",
+        "Jardim São Carlos (Zona Sul)",
+        "Jardim São Francisco (Zona Leste)",
+        "Jardim São Francisco(Zona Sul)",
+        "Jardim São João (Zona Norte)",
+        "Jardim São José (Zona Norte)",
+        "Jardim São Luís (Zona Leste)",
+        "Jardim São Luís (Zona Norte)",
+        "Jardim São Paulo(Zona Leste)",
+        "Jardim São Pedro (Zona Sul)",
+        "Jardim Shangrilá (Zona Norte)",
+        "Jardim Shangrilá (Zona Sul)",
+        "Jardim Sílvia (Zona Oeste)",
+        "Jardim Sílvia(Zona Leste)",
+        "Jardim Sônia (Zona Sul)",
+        "Jardim Ubirajara (Zona Leste)",
+        "Jardim Ubirajara (Zona Sul)",
+        "Jardim Vera Cruz(Zona Leste)",
+        "Jardim Vera Cruz(Zona Sul)",
+        "Jardim Vitória Régia (Zona Norte)",
+        "Loteamento City Jaragua",
+        "Vila Amália (Zona Norte)",
+        "Vila Aurora (Zona Norte)",
+        "Vila Bela Vista (Zona Norte)",
+        "Vila Bela Vista (Zona Sul)",
+        "Vila Diva (Zona Leste)",
+        "Vila Ester (Zona Norte)",
+        "Vila Progresso (Zona Leste)",
+        "Vila Progresso (Zona Sul)",
+        "Vila Regina (Zona Leste)",
+        "Vila Renato (Zona Norte)",
+        "Vila Santa Cruz (Zona Leste)",
+        "Vila Santa Teresa (Zona Sul)",
+        "Vila Santa Terezinha (Zona Norte)",
+        "Vila São Francisco (Zona Leste)",
+        "Vila São Francisco (Zona Sul)",
+        "Vila São Luís(Zona Oeste)",
+        "Vila São Silvestre (Zona Leste)",
+        "Vila Siqueira (Zona Norte)",
+        "Vila União (Zona Leste)",
+        "Vila União(Zona Norte)",
+        "Vila Zilda (Zona Norte)"
+      ],
+      "qualificadoresRemovidos": 330,
+      "exemplosQualificadores": [
+        "Jardim da Conquista (Zona Leste) -> Jardim da Conquista",
+        "Jardim Vera Cruz (Parelheiros) -> Jardim Vera Cruz",
+        "Barro Branco (Zona Norte) -> Barro Branco",
+        "Colônia (Zona Sul) -> Colônia",
+        "Chácara Santo Antônio (Zona Leste) -> Chácara Santo Antônio",
+        "Chácara Santo Antônio (Zona Sul) -> Chácara Santo Antônio",
+        "Colônia (Zona Leste) -> Colônia",
+        "Colônia (Zona Sul) -> Colônia",
+        "Conjunto Habitacional Morro da Esperança (Cachoeirinha) -> Conjunto Habitacional Morro da Esperança",
+        "Jardim Santa Fé (Zona Sul) -> Jardim Santa Fé",
+        "Jardim Ubirajara (Zona Sul) -> Jardim Ubirajara",
+        "Jardim Alto Alegre (São Rafael) -> Jardim Alto Alegre"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "São Vicente",
+      "fonte": "codigo-postal.org",
+      "bruto": 43,
+      "brutoUnicos": 43,
+      "aposLimpeza": 42,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Sorocaba",
+      "fonte": "codigo-postal.org",
+      "bruto": 400,
+      "brutoUnicos": 400,
+      "aposLimpeza": 394,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Jardim Panamericano Condominio Empresarial (Área D) -> Jardim Panamericano Condominio Empresarial"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Sumaré",
+      "fonte": "codigo-postal.org",
+      "bruto": 170,
+      "brutoUnicos": 170,
+      "aposLimpeza": 168,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 67,
+      "exemplosQualificadores": [
+        "Chácara Santa Antonieta (Nova Veneza) -> Chácara Santa Antonieta",
+        "Chácaras Reunidas Anhangüera (Nova Veneza) -> Chácaras Reunidas Anhangüera",
+        "Condomínio Coronel (Nova Veneza) -> Condomínio Coronel",
+        "Jardim Aclimação (Nova Veneza) -> Jardim Aclimação",
+        "Jardim Barcelona (Nova Veneza) -> Jardim Barcelona",
+        "Jardim Bom Retiro (Nova Veneza) -> Jardim Bom Retiro",
+        "Jardim Calegari (Nova Veneza) -> Jardim Calegari",
+        "Jardim Cidade Nova (Nova Veneza) -> Jardim Cidade Nova",
+        "Jardim Conceição II (Nova Veneza) -> Jardim Conceição II",
+        "Jardim Conceição (Nova Veneza) -> Jardim Conceição",
+        "Jardim Danúbio Azul (Nova Veneza) -> Jardim Danúbio Azul",
+        "Jardim das Oliveiras (Nova Veneza) -> Jardim das Oliveiras"
+      ]
+    },
+    {
+      "uf": "SP",
+      "cidade": "Tambaú",
+      "fonte": "buscaceps.com.br",
+      "bruto": 13,
+      "brutoUnicos": 13,
+      "aposLimpeza": 13,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Taubaté",
+      "fonte": "codigo-postal.org",
+      "bruto": 241,
+      "brutoUnicos": 241,
+      "aposLimpeza": 231,
+      "excluidos": {
+        "area_rural": 1,
+        "fragmento_preposicao": 2
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Valinhos",
+      "fonte": "codigo-postal.org",
+      "bruto": 183,
+      "brutoUnicos": 183,
+      "aposLimpeza": 172,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "SP",
+      "cidade": "Vinhedo",
+      "fonte": "buscaceps.com.br + Wikipedia — Lista de bairros de Vinhedo",
+      "bruto": 77,
+      "brutoUnicos": 74,
+      "aposLimpeza": 59,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 10,
+      "duvidososExcluidosNomes": [
+        "Bosque",
+        "Buracão",
+        "Cachoeira",
+        "Caixa D´Água",
+        "Jardim São Mateus",
+        "Moinho",
+        "Monte Alegre",
+        "Observatório",
+        "Santa Cândida",
+        "São Joaquim"
+      ],
+      "qualificadoresRemovidos": 1,
+      "exemplosQualificadores": [
+        "Condomínio Morada dos Executivos (São Joaquim) -> Condomínio Morada dos Executivos"
+      ]
+    },
+    {
+      "uf": "TO",
+      "cidade": "Araguaína",
+      "fonte": "codigo-postal.org",
+      "bruto": 85,
+      "brutoUnicos": 85,
+      "aposLimpeza": 57,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 26,
+      "duvidososExcluidosNomes": [
+        "Loteamento Alaska",
+        "Loteamento Araguaína Sul",
+        "Loteamento Castelo Branco",
+        "Loteamento Céu Azul",
+        "Loteamento Couto Magalhães",
+        "Loteamento Cruzeiro",
+        "Loteamento de Fátima",
+        "Loteamento Dona Nélcia",
+        "Loteamento Jardim do Lago",
+        "Loteamento José Ferreira",
+        "Loteamento Liberdade",
+        "Loteamento Manoel Gomes da Cunha",
+        "Loteamento Mansões do Lago",
+        "Loteamento Maracanã",
+        "Loteamento Martins Jorge",
+        "Loteamento Nova Araguaína",
+        "Loteamento Pampulha",
+        "Loteamento Panorama",
+        "Loteamento Parque do Lago",
+        "Loteamento Planalto",
+        "Loteamento Povoado Barros",
+        "Loteamento Presidente Costa e Silva",
+        "Loteamento São Francisco",
+        "Loteamento São Luiz",
+        "Loteamento São Miguel",
+        "Loteamento São Pedro"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "TO",
+      "cidade": "Gurupi",
+      "fonte": "codigo-postal.org",
+      "bruto": 46,
+      "brutoUnicos": 46,
+      "aposLimpeza": 46,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 0,
+      "duvidososExcluidosNomes": [],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "TO",
+      "cidade": "Palmas",
+      "fonte": "buscaceps.com.br",
+      "bruto": 62,
+      "brutoUnicos": 62,
+      "aposLimpeza": 40,
+      "excluidos": {
+        "area_rural": 1
+      },
+      "duvidososExcluidosOcorrencias": 21,
+      "duvidososExcluidosNomes": [
+        "Area Central",
+        "Area Nordeste",
+        "Area Noroeste",
+        "Area Sudeste",
+        "Area Sudoeste",
+        "Distrito Industrial de Taquaralto",
+        "Loteamento Água Fria",
+        "Loteamento Água Fria 4ª Etapa",
+        "Loteamento Bertaville",
+        "Loteamento Caribe",
+        "Loteamento Caribe Residence & Resort 2ª Etapa",
+        "Loteamento Córrego Jaú, 6ª Etapa",
+        "Loteamento Jardim Laila",
+        "Loteamento Jardim Vitória 1",
+        "Loteamento Jardim Vitória 2",
+        "Loteamento Lago Sul",
+        "Loteamento Nova Flamboyant",
+        "Loteamento Palmas Sul",
+        "Loteamento Residencial Polinésia",
+        "Loteamento Santa Fé Quarta Etapa",
+        "Loteamento Sonho Meu"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    },
+    {
+      "uf": "TO",
+      "cidade": "Porto Nacional",
+      "fonte": "buscaceps.com.br",
+      "bruto": 22,
+      "brutoUnicos": 22,
+      "aposLimpeza": 21,
+      "excluidos": {},
+      "duvidososExcluidosOcorrencias": 1,
+      "duvidososExcluidosNomes": [
+        "Irmâ Edila"
+      ],
+      "qualificadoresRemovidos": 0,
+      "exemplosQualificadores": []
+    }
+  ],
+  "cidadesSemListaCurada": [
+    "AC/Cruzeiro do Sul (1 após limpeza)",
+    "AC/Sena Madureira (1 após limpeza)",
+    "AC/Tarauacá (1 após limpeza)",
+    "AL/Rio Largo (1 após limpeza)",
+    "AP/Laranjal do Jari (0 após limpeza)",
+    "AP/Oiapoque (1 após limpeza)",
+    "PI/Piripiri (1 após limpeza)",
+    "RR/Alto Alegre (1 após limpeza)",
+    "RR/Caracaraí (1 após limpeza)",
+    "RR/Rorainópolis (1 após limpeza)",
+    "SE/Lagarto (2 após limpeza)"
+  ],
+  "cidadesPinnedPreservadas": [
+    "SP/Pirassununga (112 nomes, mantida como está)",
+    "SP/Ribeirão Preto (15 nomes, mantida como está)",
+    "SP/Santos (16 nomes, mantida como está)"
+  ],
+  "totais": {
+    "cidadesEntrada": 147,
+    "cidadesComListaCuradaNova": 136,
+    "bairrosBrutos": 23858,
+    "bairrosCuradosNovos": 18145,
+    "duvidososTotais": 691,
+    "duvidososExcluidosPresentesNaLista": 801,
+    "qualificadoresRemovidos": 1108,
+    "duvidososExcluidosNomesUnicos": 541
+  }
+}
